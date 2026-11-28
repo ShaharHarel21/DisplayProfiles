@@ -115,14 +115,14 @@ Profiles window:
 | ⌘⌫ | Delete the profile (asks first) |
 | ⌘W | Close the window |
 | ⌘] / ⌘[ | Select the next / previous display |
-| Arrow keys | Move the selected display 1 point; with ⇧, 10 points |
+| Arrow keys | Move the selected display 1 point; with ⇧, 10 points (stops short when another display is in the way). Works when the layout has focus: click a display first |
 
 ### Good to know
 
 - **Check for updates…** in the menu asks GitHub for the latest release and offers the download when it is newer.
 - Profiles live in `~/Library/Application Support/DisplayProfiles/profiles.json`.
 - To override the language: `defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`), then restart the app.
-- Not supported: rotation (macOS has no public API for it), a keyboard shortcut per profile, brightness control.
+- Not supported: rotation (macOS has no public API for it), a system-wide or custom shortcut per profile, brightness control.
 
 ## Build from source
 

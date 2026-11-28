@@ -22,13 +22,12 @@ struct EditorView: View {
             .frame(height: 280)
             .focusable()
             .focused($canvasFocused)
-            .onMoveCommand { dir in   // arrow keys: 1 pt, Shift: up to 10 pt, only along a shared edge
-                let n = NSEvent.modifierFlags.contains(.shift) ? 10 : 1
+            .onMoveCommand { dir in   // arrow keys: 1 pt, only along a shared edge (Shift: hidden buttons below)
                 switch dir {
-                case .up: nudgeSelected(0, -1, steps: n)
-                case .down: nudgeSelected(0, 1, steps: n)
-                case .left: nudgeSelected(-1, 0, steps: n)
-                case .right: nudgeSelected(1, 0, steps: n)
+                case .up: nudgeSelected(0, -1)
+                case .down: nudgeSelected(0, 1)
+                case .left: nudgeSelected(-1, 0)
+                case .right: nudgeSelected(1, 0)
                 @unknown default: break
                 }
             }
@@ -38,11 +37,11 @@ struct EditorView: View {
                 detail(i)
             } else { Text(L.t("Select a display to edit")).foregroundStyle(.secondary) }
             HStack {
-                Button { app.apply(profile); if guidesOn { GuidePreview.saved() } } label: {
+                Button { commitEdits { app.apply(profile); if guidesOn { GuidePreview.saved() } } } label: {
                     Label(L.t("Apply changes"), systemImage: "play.fill")
                 }
                 .keyboardShortcut(.return, modifiers: .command)
-                .help(L.t("Apply changes") + " (⌘↩)")
+                .help(L.t("Apply changes") + " \u{2066}(⌘↩)\u{2069}")
                 Toggle(isOn: Binding(get: { guidesOn }, set: { on in
                     guidesOn = on
                     if on { GuidePreview.start(profile, selected: selected) } else { GuidePreview.stop() }
@@ -50,11 +49,11 @@ struct EditorView: View {
                     .toggleStyle(.button)
                     .keyboardShortcut("g")
                     .disabled(!guidesOn && !GuidePreview.canShow(profile))
-                    .help(L.t("Shows this layout on your screens with a guide line through the middle display and every display next to it. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back.") + " (⌘G)")
+                    .help(L.t("Shows this layout on your screens with a guide line through the middle display and every display next to it. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back.") + " \u{2066}(⌘G)\u{2069}")
                 Spacer()
                 Button(L.t("Save")) { save() }
                     .keyboardShortcut(.defaultAction)
-                    .help(L.t("Saves the profile and applies it when its displays are connected.") + " (⌘S)")
+                    .help(L.t("Saves the profile and applies it when its displays are connected.") + " \u{2066}(⌘S)\u{2069}")
             }
         }.padding().frame(minWidth: 560, minHeight: 520)
         // zero-size buttons carry the shortcuts with no visible control (not .hidden(): those get no keys)
@@ -63,7 +62,13 @@ struct EditorView: View {
                 Button("") { save() }.keyboardShortcut("s")
                 Button("") { cycleDisplay(1) }.keyboardShortcut("]")
                 Button("") { cycleDisplay(-1) }.keyboardShortcut("[")
+                // Shift+arrow as shortcuts (onMoveCommand can't see Shift); off unless the canvas has focus, so text fields keep selection
+                Button("") { nudgeSelected(0, -1, steps: 10) }.keyboardShortcut(.upArrow, modifiers: .shift).disabled(!canvasFocused)
+                Button("") { nudgeSelected(0, 1, steps: 10) }.keyboardShortcut(.downArrow, modifiers: .shift).disabled(!canvasFocused)
+                Button("") { nudgeSelected(-1, 0, steps: 10) }.keyboardShortcut(.leftArrow, modifiers: .shift).disabled(!canvasFocused)
+                Button("") { nudgeSelected(1, 0, steps: 10) }.keyboardShortcut(.rightArrow, modifiers: .shift).disabled(!canvasFocused)
             }
+            .focusable(false)
             .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
         }
         .environment(\.layoutDirection, L.direction)
@@ -73,7 +78,16 @@ struct EditorView: View {
         .onDisappear { if guidesOn { GuidePreview.stop(); guidesOn = false } }   // unsaved changes go back
     }
 
-    func save() {
+    /// Ends any text-field edit so a half-typed X/Y lands in `profile`, then runs `action` on the next turn
+    /// (SwiftUI may write the binding just after the field resigns).
+    func commitEdits(_ action: @escaping () -> Void) {
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        DispatchQueue.main.async(execute: action)
+    }
+
+    func save() { commitEdits(saveNow) }
+
+    func saveNow() {
         if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }
         // and apply it, when its displays are the ones connected; another desk's profile is only saved
         if GuidePreview.canShow(profile) { app.apply(profile) }
