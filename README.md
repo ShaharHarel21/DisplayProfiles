@@ -46,3 +46,7 @@ The `.app` bundle is needed for notifications and launch at login.
 ## Not supported
 
 Rotation (no public API), a global keyboard shortcut per profile, DDC brightness control.
+
+## License
+
+[MIT](LICENSE)
