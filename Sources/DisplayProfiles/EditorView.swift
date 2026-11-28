@@ -37,14 +37,16 @@ struct EditorView: View {
                 detail(i)
             } else { Text(L.t("Select a display to edit")).foregroundStyle(.secondary) }
             HStack {
-                Button { app.apply(profile) } label: { Label(L.t("Apply now"), systemImage: "play.fill") }
+                Button { app.apply(profile); if guidesOn { GuidePreview.saved() } } label: {
+                    Label(L.t("Apply changes"), systemImage: "play.fill")
+                }
                 Toggle(isOn: Binding(get: { guidesOn }, set: { on in
                     guidesOn = on
                     if on { GuidePreview.start(profile, selected: selected) } else { GuidePreview.stop() }
                 })) { Label(L.t("Guide lines"), systemImage: "ruler") }
                     .toggleStyle(.button)
                     .disabled(!guidesOn && !GuidePreview.canShow(profile))
-                    .help(L.t("Shows this layout on your screens with one line across the selected display's shared edge. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back."))
+                    .help(L.t("Shows this layout on your screens with a guide line through the middle display and every display next to it. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back."))
                 Spacer()
                 Button(L.t("Save")) {
                     if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }

@@ -12,6 +12,9 @@ final class AppController: ObservableObject {
     private var debounce: DispatchWorkItem?
     private var attempted: String?   // "profileID|connected keys" already tried; prevents re-apply loops
     private var storeSub: AnyCancellable?
+    /// Profiles windows open now. While one is, nothing is applied automatically: the guide lines and the
+    /// editor move the screens, and auto-apply would answer that by switching to another profile.
+    var editorsOpen = 0
 
     init() {
         storeSub = store.objectWillChange.sink { [weak self] _ in
@@ -47,7 +50,7 @@ final class AppController: ObservableObject {
     }
 
     func autoMatch() {
-        guard store.autoApply else { return }
+        guard store.autoApply, editorsOpen == 0 else { return }
         if let p = matching() {
             let sig = p.id.uuidString + "|" + connected.joined(separator: ",")
             if currentMatches(p) { store.lastApplied = p.name; attempted = nil; return }

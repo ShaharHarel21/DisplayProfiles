@@ -49,7 +49,7 @@ hand in System Settings. DisplayProfiles remembers each desk, so the screen on y
 | **Everything a layout holds** | Each display's position, resolution (HiDPI kept), refresh rate, which display is main, and mirroring. |
 | **An editor like System Settings** | Drag displays: they never overlap, always touch another, and edges line up when close. |
 | **Exact placement** | Type X and Y, use the 1 pt steppers, or nudge with the arrow keys along the shared edge. |
-| **Guide lines on the real screens** | One green line across the shared edge, live while you edit, until it runs straight across the bezel. |
+| **Guide lines on the real screens** | One green line through the middle display and its neighbours, live while you edit, until it runs straight across every bezel. |
 | **English and Hebrew** | Follows the system language. |
 
 ## Install
@@ -82,10 +82,12 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
 - **Drag** a display to move it. It slides along the other displays' edges, as in System Settings.
 - **Position** shows X and Y from the main display's top-left. Type a value, use the steppers, or press the
   arrow keys: 1 point at a time, along the edge the display shares.
-- **Guide lines** shows the layout on the real screens while you edit: one green line across the middle of the
-  selected display's longest shared edge. Every change moves the screens and the line at once. When the line
-  runs straight across the bezel, the screens line up. **Save** keeps the layout; turning the line off or
-  closing the window without saving puts the screens back.
+- **Guide lines** shows the layout on the real screens while you edit. A green line crosses the middle display
+  and the displays beside it, and turns down (or up) into a display below or above it, such as a MacBook under
+  a monitor. Every change moves the screens and the line at once. Where the line runs straight across a bezel,
+  those screens line up. **Save** keeps the layout; turning the line off or closing the window without saving
+  puts the screens back.
+- While the profiles window is open, nothing is applied automatically: **Apply changes** applies the profile.
 - Pick the **main display**, the **resolution** and **mirroring** per display.
 
 ### Good to know

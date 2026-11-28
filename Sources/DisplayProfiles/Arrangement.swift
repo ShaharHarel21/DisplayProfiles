@@ -65,6 +65,42 @@ enum Arrangement {
         return b
     }
 
+    /// A straight piece of guide line, in the same coordinates as the boxes.
+    struct Segment: Equatable { var x1: Int, y1: Int, x2: Int, y2: Int }
+
+    /// The guide for a layout: it centres on the hub (the box touching the most others; on a tie `main`, then
+    /// the larger). A horizontal line crosses the hub's middle and runs on through the boxes beside it; a
+    /// vertical line runs from the hub's middle through each box above or below it. A neighbour that does not
+    /// reach the hub's middle line gets its line through the middle of the edge they share, joined to the centre.
+    static func guide(_ boxes: [Box], main: Int) -> (hub: Int, segments: [Segment]) {
+        guard !boxes.isEmpty else { return (0, []) }
+        let degree = boxes.indices.map { i in boxes.indices.filter { $0 != i && touches(boxes[i], boxes[$0]) }.count }
+        let hub = boxes.indices.max { a, b in
+            (degree[a], a == main ? 1 : 0, boxes[a].w * boxes[a].h) < (degree[b], b == main ? 1 : 0, boxes[b].w * boxes[b].h)
+        }!
+        let h = boxes[hub], cx = h.x + h.w / 2, cy = h.y + h.h / 2
+        var left = h.x, right = h.maxX, out: [Segment] = []
+        for (i, n) in boxes.enumerated() where i != hub && touches(h, n) {
+            if n.maxX == h.x || h.maxX == n.x {                      // beside the hub
+                let lo = max(n.y, h.y), hi = min(n.maxY, h.maxY)
+                let far = n.maxX == h.x ? n.x : n.maxX
+                if lo < cy && cy < hi {
+                    left = min(left, far); right = max(right, far)
+                } else {                                              // off the middle line: its own, joined
+                    let y = (lo + hi) / 2
+                    out.append(Segment(x1: far, y1: y, x2: cx, y2: y))
+                    out.append(Segment(x1: cx, y1: cy, x2: cx, y2: y))
+                }
+            } else {                                                  // above or below the hub
+                let lo = max(n.x, h.x), hi = min(n.maxX, h.maxX)
+                let x = lo < cx && cx < hi ? cx : (lo + hi) / 2
+                out.append(Segment(x1: x, y1: cy, x2: x, y2: n.maxY == h.y ? n.y : n.maxY))
+            }
+        }
+        out.insert(Segment(x1: left, y1: cy, x2: right, y2: cy), at: 0)
+        return (hub, out)
+    }
+
     private static func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
 
     private static func snap(_ v: Int, to targets: [Int], _ tolerance: Int) -> Int {

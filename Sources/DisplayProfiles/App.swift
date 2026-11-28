@@ -102,8 +102,10 @@ enum Windows {
         w.center(); held.append(w)
         // closing the window may not make SwiftUI call onDisappear: stop the guide lines here too,
         // so unsaved changes on the real screens go back
+        AppController.shared.editorsOpen += 1
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
             GuidePreview.stop()
+            AppController.shared.editorsOpen -= 1
         }
         NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
     }

@@ -3,6 +3,7 @@ import XCTest
 
 final class ArrangementTests: XCTestCase {
     typealias Box = Arrangement.Box
+    typealias Segment = Arrangement.Segment
     let main = Box(x: 0, y: 0, w: 1728, h: 1117)   // MacBook built-in
     let ext = Box(x: 2000, y: 0, w: 2560, h: 1440)  // 27" monitor
 
@@ -59,5 +60,23 @@ final class ArrangementTests: XCTestCase {
         let right = Box(x: 1728, y: 0, w: 2560, h: 1440)
         XCTAssertNil(Arrangement.nudge(1, dx: -1, dy: 0, in: [main, right]))   // into the MacBook
         XCTAssertNil(Arrangement.nudge(1, dx: 1, dy: 0, in: [main, right]))    // a gap opens
+    }
+
+    func testGuideTurnsAtTheMiddleDisplay() {
+        // portrait monitor on the left, 27" in the middle, MacBook under the middle one
+        let left = Box(x: -1440, y: -700, w: 1440, h: 2560), mid = Box(x: 0, y: 0, w: 2560, h: 1440)
+        let mac = Box(x: 416, y: 1440, w: 1728, h: 1117)
+        let g = Arrangement.guide([left, mid, mac], main: 2)
+        XCTAssertEqual(g.hub, 1)                                                       // the middle one
+        XCTAssertEqual(g.segments[0], Segment(x1: -1440, y1: 720, x2: 2560, y2: 720))  // across left and middle
+        XCTAssertEqual(g.segments[1], Segment(x1: 1280, y1: 720, x2: 1280, y2: 2557))  // down through the MacBook
+    }
+
+    func testGuideJoinsANeighbourOffTheMiddleLine() {
+        let mid = Box(x: 0, y: 0, w: 2560, h: 1440), low = Box(x: 2560, y: 1000, w: 1000, h: 800)
+        let g = Arrangement.guide([mid, low], main: 0)
+        XCTAssertEqual(g.segments[0], Segment(x1: 0, y1: 720, x2: 2560, y2: 720))
+        XCTAssertTrue(g.segments.contains(Segment(x1: 3560, y1: 1220, x2: 1280, y2: 1220)))  // through the shared edge
+        XCTAssertTrue(g.segments.contains(Segment(x1: 1280, y1: 720, x2: 1280, y2: 1220)))   // joined to the centre
     }
 }
