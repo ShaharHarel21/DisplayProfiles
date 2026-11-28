@@ -5,6 +5,8 @@ final class ProfileStore: ObservableObject {
     @Published var autoApply = true { didSet { UserDefaults.standard.set(autoApply, forKey: "autoApply") } }
     @Published var lastApplied: String?
 
+    private var preservationRequired = false
+
     private let url: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("DisplayProfiles", isDirectory: true)
@@ -23,12 +25,12 @@ final class ProfileStore: ObservableObject {
         } catch {
             // The file exists but is unreadable or corrupt: keep a copy before any later save overwrites it.
             NSLog("DisplayProfiles: failed to load profiles.json: \(error)")
-            backupDamagedFile()
+            preservationRequired = !backupDamagedFile()
         }
     }
 
     /// Copies the unreadable profiles.json to profiles.json.bak (timestamped if one already exists).
-    private func backupDamagedFile() {
+    private func backupDamagedFile() -> Bool {
         let fm = FileManager.default
         var dest = url.appendingPathExtension("bak")
         if fm.fileExists(atPath: dest.path) {
@@ -38,12 +40,19 @@ final class ProfileStore: ObservableObject {
         do {
             try fm.copyItem(at: url, to: dest)
             NSLog("DisplayProfiles: backed up damaged profiles.json to \(dest.lastPathComponent)")
+            return true
         } catch {
             NSLog("DisplayProfiles: could not back up profiles.json: \(error)")
+            return false
         }
     }
 
     private func save() {
+        if preservationRequired {
+            guard backupDamagedFile() else { return }
+            preservationRequired = false
+        }
+
         let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         do {
             let d = try enc.encode(profiles)
