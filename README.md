@@ -31,6 +31,10 @@ several for the same displays (desk and presenting, say). Drag displays to arran
 they never overlap, always touch another display, and their edges line up when close. Pick the main display,
 resolution and mirroring per display.
 
+**Auto align** lines every display up with its neighbour, by top, centre or bottom edge; displays above or below
+are centred. For the last pixel, **Align with guide lines…** draws lines through the pointer on the real screens:
+the arrow keys nudge the selected display (Shift for 10 pt) until the lines run straight across the bezels.
+
 A profile saves each display's position, resolution (with its HiDPI pixel size), refresh rate,
 which display is main, and mirroring. Profiles live in
 `~/Library/Application Support/DisplayProfiles/profiles.json`.

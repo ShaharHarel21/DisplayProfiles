@@ -60,4 +60,26 @@ final class ArrangementTests: XCTestCase {
         XCTAssertNil(Arrangement.nudge(1, dx: -1, dy: 0, in: [main, right]))   // into the MacBook
         XCTAssertNil(Arrangement.nudge(1, dx: 1, dy: 0, in: [main, right]))    // a gap opens
     }
+
+    func testAutoAlignSideBySideByEdge() {
+        let right = Box(x: 1728, y: -500, w: 2560, h: 1440)
+        XCTAssertEqual(Arrangement.autoAlign([main, right], root: 0, edge: .top)[1].y, 0)
+        XCTAssertEqual(Arrangement.autoAlign([main, right], root: 0, edge: .bottom)[1].maxY, main.maxY)
+        XCTAssertEqual(Arrangement.autoAlign([main, right], root: 0, edge: .center)[1].y, (1117 - 1440) / 2)
+        XCTAssertEqual(Arrangement.autoAlign([main, right], root: 0, edge: .top)[1].x, 1728)   // keeps its side
+    }
+
+    func testAutoAlignCentresADisplayBelow() {
+        let above = Box(x: 300, y: -1440, w: 2560, h: 1440)   // monitor above the MacBook, off centre
+        let b = Arrangement.autoAlign([main, above], root: 0, edge: .top)[1]
+        XCTAssertEqual(b, Box(x: (1728 - 2560) / 2, y: -1440, w: 2560, h: 1440))
+    }
+
+    func testAutoAlignNeverOverlaps() {
+        // two monitors stacked on the MacBook's right: both want the MacBook's top
+        let upper = Box(x: 1728, y: -900, w: 1600, h: 1000), lower = Box(x: 1728, y: 100, w: 1600, h: 1000)
+        let out = Arrangement.autoAlign([main, upper, lower], root: 0, edge: .top)
+        for i in out.indices { for j in out.indices where i < j { XCTAssertFalse(Arrangement.overlaps(out[i], out[j])) } }
+        XCTAssertTrue(Arrangement.connected(out))
+    }
 }

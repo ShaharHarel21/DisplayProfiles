@@ -25,6 +25,14 @@ struct EditorView: View {
             } else { Text(L.t("Select a display to edit")).foregroundStyle(.secondary) }
             HStack {
                 Button { app.apply(profile) } label: { Label(L.t("Apply now"), systemImage: "play.fill") }
+                Menu {
+                    Button(L.t("Align tops")) { autoAlign(.top) }
+                    Button(L.t("Align centers")) { autoAlign(.center) }
+                    Button(L.t("Align bottoms")) { autoAlign(.bottom) }
+                } label: { Label(L.t("Auto align"), systemImage: "align.vertical.center") }
+                .fixedSize()
+                .disabled(profile.displays.filter { $0.mirrorOf == nil }.count < 2)
+                .help(L.t("Lines each display up with its neighbour, starting from the main display. Displays above or below are centred."))
                 Button { align() } label: { Label(L.t("Align with guide lines…"), systemImage: "ruler") }
                     .disabled(selected == nil || !AlignmentHelper.canAlign(profile))
                     .help(L.t("Connect this profile's displays and select one to align it."))
@@ -35,6 +43,16 @@ struct EditorView: View {
             }
         }.padding().frame(minWidth: 560, minHeight: 520)
         .environment(\.layoutDirection, L.direction)
+    }
+
+    /// Lines every display up with its neighbour (Arrangement.autoAlign); saved like any other edit.
+    func autoAlign(_ edge: Arrangement.Edge) {
+        let free = profile.displays.indices.filter { profile.displays[$0].mirrorOf == nil }
+        let boxes = free.map { i in let d = profile.displays[i]; return Arrangement.Box(x: d.x, y: d.y, w: d.width, h: d.height) }
+        let root = free.firstIndex { profile.displays[$0].isMain } ?? 0
+        for (k, b) in Arrangement.autoAlign(boxes, root: root, edge: edge).enumerated() {
+            profile.displays[free[k]].x = b.x; profile.displays[free[k]].y = b.y
+        }
     }
 
     /// Shows guide lines on the real screens and lets the arrow keys nudge the selected display;
