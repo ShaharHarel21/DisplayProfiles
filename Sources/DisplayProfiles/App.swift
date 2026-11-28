@@ -19,12 +19,14 @@ struct DisplayProfilesApp: App {
             Divider()
             // a submenu, so a long list of profiles folds away; it opens on hover like any macOS submenu
             Menu(L.t("Profiles")) {
-                ForEach(app.store.profiles) { p in
-                    Button {
+                ForEach(Array(app.store.profiles.enumerated()), id: \.element.id) { i, p in
+                    let b = Button {
                         app.apply(p)
                     } label: {
                         if p.id == match?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
                     }
+                    // Cmd-1...9 for the first nine profiles
+                    if i < 9 { b.keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))) } else { b }
                 }
             }
             .disabled(app.store.profiles.isEmpty)
@@ -35,8 +37,8 @@ struct DisplayProfilesApp: App {
                 Label(L.t("No profile matches this setup"), systemImage: "exclamationmark.triangle")
             }
             Divider()
-            Button { Windows.promptSave() } label: { Label(L.t("Save current layout as profile…"), systemImage: "plus.rectangle.on.rectangle") }
-            Button { Windows.openManager() } label: { Label(L.t("Edit profiles…"), systemImage: "slider.horizontal.3") }
+            Button { Windows.promptSave() } label: { Label(L.t("Save current layout as profile…"), systemImage: "plus.rectangle.on.rectangle") }.keyboardShortcut("s")
+            Button { Windows.openManager() } label: { Label(L.t("Edit profiles…"), systemImage: "slider.horizontal.3") }.keyboardShortcut("e")
             Divider()
             Toggle(L.t("Apply automatically"), isOn: Binding(get: { app.store.autoApply }, set: { app.store.autoApply = $0 }))
             Toggle(L.t("Launch at login"), isOn: Binding(get: { app.launchAtLogin }, set: { app.setLaunchAtLogin($0) }))
