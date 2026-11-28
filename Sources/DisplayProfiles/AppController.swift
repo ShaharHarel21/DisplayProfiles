@@ -38,9 +38,12 @@ final class AppController: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: w)
     }
 
+    /// The profile for the connected displays. Several profiles can share one set of displays
+    /// (desk and presenting, say): the one already in place wins, then the last applied, then the first.
     func matching() -> Profile? {
         let cur = DisplayManager.currentKeys()
-        return store.profiles.first { $0.matchKeys == cur }
+        let all = store.profiles.filter { $0.matchKeys == cur }
+        return all.first(where: currentMatches) ?? all.first { $0.name == store.lastApplied } ?? all.first
     }
 
     func autoMatch() {
@@ -89,12 +92,25 @@ final class AppController: ObservableObject {
         else { notify(L.t("Failed to apply profile"), p.name) }
     }
 
-    func saveCurrent(name: String) {
+    /// Saves the current layout under `name`: a profile of that name is updated, any other name is added.
+    @discardableResult
+    func saveCurrent(name: String) -> UUID {
         let d = DisplayManager.captureCurrent()
-        let keys = d.map(\.key).sorted()
-        if let i = store.profiles.firstIndex(where: { $0.matchKeys == keys }) {
-            store.profiles[i].displays = d; store.profiles[i].name = name
-        } else { store.profiles.append(Profile(name: name, displays: d)) }
+        if let i = store.profiles.firstIndex(where: { $0.name == name }) {
+            store.profiles[i].displays = d
+            return store.profiles[i].id
+        }
+        let p = Profile(name: name, displays: d)
+        store.profiles.append(p)
+        return p.id
+    }
+
+    /// A new profile from the current layout, named "New profile", "New profile 2", ...
+    func newProfile() -> UUID {
+        let base = L.t("New profile")
+        var name = base, n = 2
+        while store.profiles.contains(where: { $0.name == name }) { name = "\(base) \(n)"; n += 1 }
+        return saveCurrent(name: name)
     }
 
     func setLaunchAtLogin(_ on: Bool) {

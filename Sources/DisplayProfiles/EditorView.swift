@@ -4,7 +4,7 @@ struct EditorView: View {
     @EnvironmentObject var app: AppController
     @State var profile: Profile
     @State private var selected: String?
-    @State private var drag: [String: CGSize] = [:]
+    @State private var dragBox: [String: Arrangement.Box] = [:]   // where a display sits while it is dragged
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -51,10 +51,10 @@ struct EditorView: View {
     }
 
     func tile(_ d: DisplayConfig, _ f: Fit) -> some View {
-        let w = CGFloat(d.width) * f.scale, h = CGFloat(d.height) * f.scale
-        let off = drag[d.key] ?? .zero
-        let x: CGFloat = f.ox + CGFloat(d.x) * f.scale + off.width
-        let y: CGFloat = f.oy + CGFloat(d.y) * f.scale + off.height
+        let b = dragBox[d.key] ?? Arrangement.Box(x: d.x, y: d.y, w: d.width, h: d.height)
+        let w = CGFloat(b.w) * f.scale, h = CGFloat(b.h) * f.scale
+        let x: CGFloat = f.ox + CGFloat(b.x) * f.scale
+        let y: CGFloat = f.oy + CGFloat(b.y) * f.scale
         return RoundedRectangle(cornerRadius: 4)
             .fill(selected == d.key ? Color.accentColor.opacity(0.35) : Color.blue.opacity(0.2))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(d.isMain ? Color.orange : Color.accentColor, lineWidth: d.isMain ? 3 : 1))
@@ -62,31 +62,31 @@ struct EditorView: View {
             .frame(width: w, height: h)
             .offset(x: x, y: y)
             .gesture(DragGesture()
-                .onChanged { drag[d.key] = $0.translation; selected = d.key }
+                .onChanged { v in selected = d.key; dragBox[d.key] = placed(d, moved: v.translation, f) }
                 .onEnded { v in
-                    if let i = profile.displays.firstIndex(where: { $0.key == d.key }) {
-                        let dx: CGFloat = (v.translation.width / f.scale / 10).rounded()
-                        let dy: CGFloat = (v.translation.height / f.scale / 10).rounded()
-                        profile.displays[i].x += Int(dx) * 10
-                        profile.displays[i].y += Int(dy) * 10
-                        snap(i)
+                    if let p = placed(d, moved: v.translation, f), let i = profile.displays.firstIndex(where: { $0.key == d.key }) {
+                        profile.displays[i].x = p.x; profile.displays[i].y = p.y
                     }
-                    drag[d.key] = nil
+                    dragBox[d.key] = nil
                 })
             .onTapGesture { selected = d.key }
     }
 
-    /// Snap edges to neighbours (within 40pt) so displays stay adjacent.
-    func snap(_ i: Int) {
-        var m = profile.displays[i]
-        for (j, o) in profile.displays.enumerated() where j != i {
-            if abs(m.x - (o.x + o.width)) < 40 { m.x = o.x + o.width }
-            if abs((m.x + m.width) - o.x) < 40 { m.x = o.x - m.width }
-            if abs(m.y - o.y) < 40 { m.y = o.y }
-            if abs(m.y - (o.y + o.height)) < 40 { m.y = o.y + o.height }
-            if abs((m.y + m.height) - o.y) < 40 { m.y = o.y - m.height }
-        }
-        profile.displays[i] = m
+    /// Where display `d` lands when dragged by `t` canvas points: next to another display, never over one,
+    /// edges lining up within 12 canvas points. A mirrored display sits on its source and does not move.
+    func placed(_ d: DisplayConfig, moved t: CGSize, _ f: Fit) -> Arrangement.Box? {
+        let free = profile.displays.filter { $0.mirrorOf == nil }
+        guard d.mirrorOf == nil, let i = free.firstIndex(where: { $0.key == d.key }) else { return nil }
+        let boxes = free.map { Arrangement.Box(x: $0.x, y: $0.y, w: $0.width, h: $0.height) }
+        let dx = Int((t.width / f.scale).rounded()), dy = Int((t.height / f.scale).rounded())
+        return Arrangement.place(i, x: d.x + dx, y: d.y + dy, in: boxes, tolerance: Int(12 / f.scale))
+    }
+
+    /// After a resolution change the display may overlap a neighbour: move it to the nearest free spot.
+    func reattach(_ i: Int) {
+        let d = profile.displays[i]
+        guard let p = placed(d, moved: .zero, Fit(scale: 1, ox: 0, oy: 0)) else { return }
+        profile.displays[i].x = p.x; profile.displays[i].y = p.y
     }
 
     func detail(_ i: Int) -> some View {
@@ -101,6 +101,7 @@ struct EditorView: View {
             if !modes.isEmpty {
                 Picker(L.t("Resolution"), selection: Binding(get: { cur }, set: {
                     profile.displays[i].width = $0.width; profile.displays[i].height = $0.height; profile.displays[i].refresh = $0.refresh
+                    reattach(i)
                 })) {
                     ForEach(modes) { Text($0.label).tag($0) }
                     if !modes.contains(cur) { Text(cur.label).tag(cur) }

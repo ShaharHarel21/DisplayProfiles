@@ -42,6 +42,8 @@ enum L {
         "None": "ללא",
         "Display not connected – can't change resolution": "המסך לא מחובר – אי אפשר לשנות רזולוציה",
         "Delete": "מחק",
+        "New profile": "פרופיל חדש",
+        "Adds a profile from the current layout": "מוסיף פרופיל מהסידור הנוכחי",
         "Profile applied": "פרופיל הופעל",
         "Failed to apply profile": "הפעלת הפרופיל נכשלה",
         "No matching profile": "אין פרופיל מתאים",

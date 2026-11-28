@@ -26,7 +26,10 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 3. Next time the same set of displays is connected, the profile is applied about 2 seconds later.
    Turn **Apply automatically** off to switch only by clicking a profile in the menu.
 
-**Edit profiles…** opens an editor: drag displays, pick the main display, resolution and mirroring.
+**Edit profiles…** opens the profiles window. **New profile** adds one from the current layout; you can keep
+several for the same displays (desk and presenting, say). Drag displays to arrange them as in System Settings:
+they never overlap, always touch another display, and their edges line up when close. Pick the main display,
+resolution and mirroring per display.
 
 A profile saves each display's position, resolution (with its HiDPI pixel size), refresh rate,
 which display is main, and mirroring. Profiles live in
@@ -38,10 +41,12 @@ The language follows the system (English or Hebrew). Override it with
 ## Build
 
     swift build                      # compile
+    swift test                       # arrangement rules (no overlap, snapping)
     swift run DisplayProfiles --self-check   # print the current layout and check it reads back
     ./build_app.sh 1.0.1             # universal DisplayProfiles.app + DisplayProfiles.zip
 
-The `.app` bundle is needed for notifications and launch at login.
+The `.app` bundle is needed for notifications and launch at login. The icon is drawn by
+`swift scripts/make-icon.swift` into `Resources/AppIcon.icns`.
 
 ## Not supported
 

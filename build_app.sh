@@ -5,8 +5,9 @@ set -e
 VERSION="${1:?usage: ./build_app.sh 1.2.0}"
 swift build -c release --arch arm64 --arch x86_64
 BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DisplayProfiles
-A=DisplayProfiles.app; rm -rf $A; mkdir -p $A/Contents/MacOS
+A=DisplayProfiles.app; rm -rf $A; mkdir -p $A/Contents/MacOS $A/Contents/Resources
 cp "$BIN" $A/Contents/MacOS/
+cp Resources/AppIcon.icns $A/Contents/Resources/   # made by: swift scripts/make-icon.swift
 cat > $A/Contents/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -14,6 +15,7 @@ cat > $A/Contents/Info.plist <<P
 <key>CFBundleName</key><string>DisplayProfiles</string>
 <key>CFBundleDisplayName</key><string>DisplayProfiles</string>
 <key>CFBundleExecutable</key><string>DisplayProfiles</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>CFBundleVersion</key><string>$VERSION</string>

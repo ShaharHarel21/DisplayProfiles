@@ -12,7 +12,7 @@ struct DisplayProfilesApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra(L.t("Display Profiles"), systemImage: app.connected.count > 1 ? "display.2" : "display") {
+        MenuBarExtra {
             let match = app.matching()
             Text(L.t("Connected displays: %d", app.connected.count))
             if let l = app.store.lastApplied { Text(L.t("Active: %@", l)) }
@@ -39,8 +39,27 @@ struct DisplayProfilesApp: App {
             Toggle(L.t("Launch at login"), isOn: Binding(get: { app.launchAtLogin }, set: { app.setLaunchAtLogin($0) }))
             Divider()
             Button(L.t("Quit")) { NSApp.terminate(nil) }.keyboardShortcut("q")
+        } label: {
+            Image(nsImage: Icon.menuBar).accessibilityLabel(L.t("Display Profiles"))
         }
     }
+}
+
+enum Icon {
+    /// The website's mark, three stacked bars, as an 18 pt template image so the menu bar tints it.
+    static let menuBar: NSImage = {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { r in
+            let s = r.width / 24
+            NSColor.black.setFill()
+            for (x, y, w) in [(2.0, 2.5, 20.0), (2.0, 9.25, 14.0), (2.0, 16.0, 8.0)] {
+                NSBezierPath(roundedRect: NSRect(x: x * s, y: y * s, width: w * s, height: 5.5 * s),
+                             xRadius: 2.75 * s, yRadius: 2.75 * s).fill()
+            }
+            return true
+        }
+        img.isTemplate = true
+        return img
+    }()
 }
 
 enum Windows {
@@ -79,7 +98,18 @@ struct ManagerView: View {
                         }
                 }
                 .onDelete { app.store.profiles.remove(atOffsets: $0) }
-            }.frame(minWidth: 180)
+            }
+            .frame(minWidth: 200)
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    Button { sel = app.newProfile() } label: { Label(L.t("New profile"), systemImage: "plus") }
+                        .help(L.t("Adds a profile from the current layout"))
+                    Spacer()
+                    Button { app.store.profiles.removeAll { $0.id == sel }; sel = nil } label: { Image(systemName: "minus") }
+                        .disabled(sel == nil).help(L.t("Delete"))
+                }
+                .buttonStyle(.borderless).padding(8)
+            }
         } detail: {
             if let p = app.store.profiles.first(where: { $0.id == sel }) {
                 EditorView(profile: p).id(p.id)
@@ -89,6 +119,8 @@ struct ManagerView: View {
                     Text(L.t("Select a profile")).font(.headline)
                     Text(L.t("Select a profile to edit its layout, or save the current one from the menu bar."))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Button { sel = app.newProfile() } label: { Label(L.t("New profile"), systemImage: "plus") }
+                        .padding(.top, 4)
                 }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
