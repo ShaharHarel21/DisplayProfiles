@@ -27,9 +27,8 @@ codesign --force --sign - $A
 # a disk image with the app beside a link to Applications, so installing is one drag;
 # one stable name, so releases/latest/download/DisplayProfiles.dmg always points at the newest build
 STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
 cp -R $A "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-rm -f DisplayProfiles.dmg
 hdiutil create -volname "DisplayProfiles $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov DisplayProfiles.dmg >/dev/null
-rm -rf "$STAGE"
 echo "Built $A $VERSION and DisplayProfiles.dmg — run: open $A"
