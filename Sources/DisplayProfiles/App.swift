@@ -7,6 +7,7 @@ struct DisplayProfilesApp: App {
     @State private var newName = ""
 
     init() {
+        if CommandLine.arguments.contains("--self-check") { exit(AppController.shared.selfCheck() ? 0 : 1) }
         NSApplication.shared.setActivationPolicy(.accessory)
         AppController.shared.start()
     }

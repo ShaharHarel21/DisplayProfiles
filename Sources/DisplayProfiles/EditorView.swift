@@ -5,20 +5,21 @@ struct EditorView: View {
     @State var profile: Profile
     @State private var selected: String?
     @State private var drag: [String: CGSize] = [:]
-    private let scale: CGFloat = 0.1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField(L.t("Profile name"), text: $profile.name).textFieldStyle(.roundedBorder)
             Text(L.t("Drag displays to arrange them. Edges snap together.")).font(.caption).foregroundStyle(.secondary)
-            GeometryReader { _ in
+            GeometryReader { geo in
+                let f = fit(in: geo.size)
                 ZStack(alignment: .topLeading) {
-                    ForEach(profile.displays) { d in tile(d) }
+                    ForEach(profile.displays) { d in tile(d, f) }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color.secondary.opacity(0.08)).cornerRadius(8)
-                .environment(\.layoutDirection, .leftToRight) // physical layout is never mirrored
-            }.frame(height: 280)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            }
+            .frame(height: 280)
+            .background(Color.secondary.opacity(0.08)).cornerRadius(8)
+            .environment(\.layoutDirection, .leftToRight) // physical layout is never mirrored
             if let k = selected, let i = profile.displays.firstIndex(where: { $0.key == k }) {
                 detail(i)
             } else { Text(L.t("Select a display to edit")).foregroundStyle(.secondary) }
@@ -33,26 +34,41 @@ struct EditorView: View {
         .environment(\.layoutDirection, L.direction)
     }
 
-    func origin(_ d: DisplayConfig) -> CGPoint {
-        let off = drag[d.key] ?? .zero
-        return CGPoint(x: 150 + CGFloat(d.x) * scale + off.width, y: 100 + CGFloat(d.y) * scale + off.height)
+    /// Scale and offset that fit every display into the canvas, whatever its coordinates
+    /// (a display left of or above the main one has negative x or y).
+    struct Fit { var scale: CGFloat; var ox: CGFloat; var oy: CGFloat }
+
+    func fit(in size: CGSize) -> Fit {
+        let ds = profile.displays
+        guard !ds.isEmpty else { return Fit(scale: 0.1, ox: 0, oy: 0) }
+        let minX = CGFloat(ds.map(\.x).min()!), minY = CGFloat(ds.map(\.y).min()!)
+        let maxX = CGFloat(ds.map { $0.x + $0.width }.max()!), maxY = CGFloat(ds.map { $0.y + $0.height }.max()!)
+        let pad: CGFloat = 24
+        let scale = max(0.01, min((size.width - 2 * pad) / max(1, maxX - minX), (size.height - 2 * pad) / max(1, maxY - minY)))
+        return Fit(scale: scale,
+                   ox: (size.width - (maxX - minX) * scale) / 2 - minX * scale,
+                   oy: (size.height - (maxY - minY) * scale) / 2 - minY * scale)
     }
 
-    func tile(_ d: DisplayConfig) -> some View {
-        let w = CGFloat(d.width) * scale, h = CGFloat(d.height) * scale
-        let o = origin(d)
+    func tile(_ d: DisplayConfig, _ f: Fit) -> some View {
+        let w = CGFloat(d.width) * f.scale, h = CGFloat(d.height) * f.scale
+        let off = drag[d.key] ?? .zero
+        let x: CGFloat = f.ox + CGFloat(d.x) * f.scale + off.width
+        let y: CGFloat = f.oy + CGFloat(d.y) * f.scale + off.height
         return RoundedRectangle(cornerRadius: 4)
             .fill(selected == d.key ? Color.accentColor.opacity(0.35) : Color.blue.opacity(0.2))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(d.isMain ? Color.orange : Color.accentColor, lineWidth: d.isMain ? 3 : 1))
             .overlay(Text(d.name + (d.isMain ? " ★" : "")).foregroundStyle(.primary).font(.caption).multilineTextAlignment(.center).padding(2))
             .frame(width: w, height: h)
-            .offset(x: o.x, y: o.y)
+            .offset(x: x, y: y)
             .gesture(DragGesture()
                 .onChanged { drag[d.key] = $0.translation; selected = d.key }
                 .onEnded { v in
                     if let i = profile.displays.firstIndex(where: { $0.key == d.key }) {
-                        profile.displays[i].x += Int(v.translation.width / scale / 10) * 10
-                        profile.displays[i].y += Int(v.translation.height / scale / 10) * 10
+                        let dx: CGFloat = (v.translation.width / f.scale / 10).rounded()
+                        let dy: CGFloat = (v.translation.height / f.scale / 10).rounded()
+                        profile.displays[i].x += Int(dx) * 10
+                        profile.displays[i].y += Int(dy) * 10
                         snap(i)
                     }
                     drag[d.key] = nil

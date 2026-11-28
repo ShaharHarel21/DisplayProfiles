@@ -11,6 +11,8 @@ struct DisplayConfig: Codable, Identifiable, Equatable {
     var refresh: Double
     var isMain: Bool
     var mirrorOf: String?    // key of the display this one mirrors
+    var pixelWidth: Int? = nil   // backing pixels: tells a HiDPI mode from a low-res one of the same size
+    var pixelHeight: Int? = nil
     var id: String { key }
 }
 

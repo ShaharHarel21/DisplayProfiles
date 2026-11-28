@@ -51,7 +51,25 @@ final class AppController: ObservableObject {
             if attempted == sig { return }   // already tried (e.g. mode unavailable): do not loop
             attempted = sig
             apply(p)
-        } else { notify(L.t("No matching profile"), L.t("Connected displays: %d. Save the current layout as a profile.", connected.count)) }
+        } else if !store.profiles.isEmpty {   // no nagging before the first profile exists
+            notify(L.t("No matching profile"), L.t("Connected displays: %d. Save the current layout as a profile.", connected.count))
+        }
+    }
+
+    /// `DisplayProfiles --self-check`: captures the current layout, checks that it reads back as a match
+    /// and that every display's current mode can be found again. Run it on a real Mac after changes.
+    func selfCheck() -> Bool {
+        let cur = DisplayManager.captureCurrent()
+        var ok = currentMatches(Profile(name: "self-check", displays: cur))
+        print("layout round trip:", ok ? "ok" : "FAIL")
+        for (id, key) in DisplayManager.keys() {
+            guard let d = cur.first(where: { $0.key == key }) else { continue }
+            let found = DisplayManager.pickMode(DisplayManager.allModes(for: id), for: d) != nil
+            print("\(d.name) [\(key)] \(d.width)x\(d.height)@\(Int(d.refresh)) px \(d.pixelWidth ?? 0)x\(d.pixelHeight ?? 0)",
+                  "at \(d.x),\(d.y)", d.isMain ? "main" : "", found ? "mode ok" : "MODE NOT FOUND")
+            ok = ok && found
+        }
+        return ok
     }
 
     func currentMatches(_ p: Profile) -> Bool {

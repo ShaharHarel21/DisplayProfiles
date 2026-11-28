@@ -47,9 +47,22 @@ enum DisplayManager {
 
     static func currentKeys() -> [String] { keys().map(\.1).sorted() }
 
-    static func modes(for id: CGDirectDisplayID) -> [DisplayMode] {
+    static func allModes(for id: CGDirectDisplayID) -> [CGDisplayMode] {
         let opts = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
-        let all = (CGDisplayCopyAllDisplayModes(id, opts) as? [CGDisplayMode]) ?? []
+        return (CGDisplayCopyAllDisplayModes(id, opts) as? [CGDisplayMode]) ?? []
+    }
+
+    /// The mode for a saved display: same size in points and refresh rate; the saved pixel size when
+    /// the profile has one, else the sharpest (HiDPI) of the matches.
+    static func pickMode(_ modes: [CGDisplayMode], for d: DisplayConfig) -> CGDisplayMode? {
+        let fit = modes.filter { $0.width == d.width && $0.height == d.height &&
+                                 abs($0.refreshRate - d.refresh) < 1 && $0.isUsableForDesktopGUI() }
+        if let pw = d.pixelWidth, let m = fit.first(where: { $0.pixelWidth == pw && $0.pixelHeight == d.pixelHeight }) { return m }
+        return fit.max { $0.pixelWidth < $1.pixelWidth }
+    }
+
+    static func modes(for id: CGDirectDisplayID) -> [DisplayMode] {
+        let all = allModes(for: id)
         let set = Set(all.filter { $0.isUsableForDesktopGUI() }
             .map { DisplayMode(width: $0.width, height: $0.height, refresh: $0.refreshRate) })
         return set.sorted { ($0.width, $0.refresh) > ($1.width, $1.refresh) }
@@ -67,7 +80,8 @@ enum DisplayManager {
             return DisplayConfig(key: key, name: name(for: id), x: Int(b.origin.x), y: Int(b.origin.y),
                                  width: Int(b.width), height: Int(b.height),
                                  refresh: mode?.refreshRate ?? 60, isMain: id == mainID,
-                                 mirrorOf: mirror == kCGNullDirectDisplay ? nil : keyByID[mirror])
+                                 mirrorOf: mirror == kCGNullDirectDisplay ? nil : keyByID[mirror],
+                                 pixelWidth: mode?.pixelWidth, pixelHeight: mode?.pixelHeight)
         }
     }
 
@@ -77,13 +91,11 @@ enum DisplayManager {
         var idByKey: [String: CGDirectDisplayID] = [:]
         for (id, k) in keys() { idByKey[k] = id }
         var cfg: CGDisplayConfigRef?
-        guard CGBeginDisplayConfiguration(&cfg), let c = cfg else { return false }
+        guard CGBeginDisplayConfiguration(&cfg) == .success, let c = cfg else { return false }
         let main = profile.displays.first(where: \.isMain) ?? first
         for d in profile.displays {
             guard let id = idByKey[d.key] else { continue }
-            if let m = (CGDisplayCopyAllDisplayModes(id, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary)
-                        as? [CGDisplayMode])?.first(where: {
-                $0.width == d.width && $0.height == d.height && abs($0.refreshRate - d.refresh) < 1 && $0.isUsableForDesktopGUI() }) {
+            if let m = pickMode(allModes(for: id), for: d) {
                 CGConfigureDisplayWithDisplayMode(c, id, m, nil)
             }
             // Main display must sit at (0,0): translate everything relative to it.
