@@ -34,10 +34,10 @@ resolution and mirroring per display.
 For exact placement, select a display and type its **Position** (X and Y from the main display's top-left),
 use the steppers, or press the arrow keys: 1 point at a time, sliding along the edge it shares.
 
-Turn on **Guide lines** to see the layout on the real screens while you edit: a green line runs across the
-middle of each shared edge, and every change in the editor moves the screens and the lines at once. When a
-line runs straight across the bezel, the screens line up. **Save** keeps the layout; turning the lines off
-or closing the window without saving puts the screens back.
+Turn on **Guide lines** to see the layout on the real screens while you edit: one green line runs across the
+middle of the selected display's longest shared edge, on those two screens, and every change in the editor
+moves the screens and the line at once. When the line runs straight across the bezel, the screens line up.
+**Save** keeps the layout; turning the line off or closing the window without saving puts the screens back.
 
 ## Build
 

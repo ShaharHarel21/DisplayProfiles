@@ -44,7 +44,7 @@ struct EditorView: View {
                 })) { Label(L.t("Guide lines"), systemImage: "ruler") }
                     .toggleStyle(.button)
                     .disabled(!guidesOn && !GuidePreview.canShow(profile))
-                    .help(L.t("Shows this layout on your screens with a line across each shared edge. Changes here move the screens at once: Save keeps them, turning the lines off puts the screens back."))
+                    .help(L.t("Shows this layout on your screens with one line across the selected display's shared edge. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back."))
                 Spacer()
                 Button(L.t("Save")) {
                     if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }

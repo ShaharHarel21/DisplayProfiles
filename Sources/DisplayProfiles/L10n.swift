@@ -45,7 +45,7 @@ enum L {
         "New profile": "פרופיל חדש",
         "Position": "מיקום",
         "Guide lines": "קווי עזר",
-        "Shows this layout on your screens with a line across each shared edge. Changes here move the screens at once: Save keeps them, turning the lines off puts the screens back.": "מציג את הסידור על המסכים עם קו לאורך כל קצה משותף. שינויים כאן מזיזים את המסכים מיד: שמור משאיר אותם, וכיבוי הקווים מחזיר את המסכים.",
+        "Shows this layout on your screens with one line across the selected display's shared edge. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back.": "מציג את הסידור על המסכים עם קו אחד לאורך הקצה המשותף של המסך הנבחר. שינויים כאן מזיזים את המסכים מיד: שמור משאיר אותם, וכיבוי הקו מחזיר את המסכים.",
         "Arrow keys move the selected display 1 pt. It only slides along the edge it shares.": "החצים מזיזים את המסך הנבחר בנקודה אחת. הוא זז רק לאורך הקצה המשותף.",
         "Adds a profile from the current layout": "מוסיף פרופיל מהסידור הנוכחי",
         "Profile applied": "פרופיל הופעל",

@@ -1,10 +1,10 @@
 import AppKit
 
 /// Guide lines on the real screens, driven by the profile editor. While they are on, every change in the editor
-/// moves the real screens at once (for this login session) and the lines follow: one green line across the
-/// middle of each edge two displays share (horizontal for side by side, vertical for stacked), fixed to the
-/// display that is not being edited, so the line on the edited display shows how far it moved. When a line runs
-/// straight across the bezel, the screens line up physically. Saving keeps the layout; stopping without saving
+/// moves the real screens at once (for this login session) and the line follows: one green line across the
+/// middle of the longest edge the selected display shares (horizontal for side by side, vertical for stacked),
+/// drawn on those two screens only and fixed to the one not being edited, so on the edited display it shows how
+/// far it moved. When the line runs straight across the bezel, the screens line up physically. Saving keeps the layout; stopping without saving
 /// puts the screens back as they were.
 final class GuidePreview {
     private static var current: GuidePreview?
@@ -15,9 +15,9 @@ final class GuidePreview {
     private var selected: String?
     private var windows: [CGDirectDisplayID: GuideWindow] = [:]
     private var screenObserver: NSObjectProtocol?
-    /// One guide per pair of displays sharing an edge, keyed "a|b": the display it is fixed to, whether the
-    /// line is horizontal, and its distance from that display's top (horizontal) or left edge (vertical).
-    private var guides: [String: (anchor: String, horizontal: Bool, offset: Int)] = [:]
+    /// The one guide: the pair of displays it crosses, the one it is fixed to, whether the line is horizontal,
+    /// and its distance from that display's top (horizontal) or left edge (vertical).
+    private var guide: (pair: [String], anchor: String, horizontal: Bool, offset: Int)?
 
     /// True when every display of `p` is connected now, so its layout can be shown on the real screens.
     static func canShow(_ p: Profile) -> Bool {
@@ -58,12 +58,15 @@ final class GuidePreview {
         rebuildWindows()
     }
 
+    /// Picks the longest edge the selected display shares (any display's, with none selected) and keeps the
+    /// line where it is while it stays on that edge.
     private func updateGuides() {
         let free = profile.displays.filter { $0.mirrorOf == nil }
         let box = { (d: DisplayConfig) in Arrangement.Box(x: d.x, y: d.y, w: d.width, h: d.height) }
-        var next: [String: (anchor: String, horizontal: Bool, offset: Int)] = [:]
+        var best: (pair: [String], anchor: String, horizontal: Bool, lo: Int, hi: Int)?
         for (i, a) in free.enumerated() {
             for b in free[(i + 1)...] where Arrangement.touches(box(a), box(b)) {
+                if let k = selected, a.key != k, b.key != k { continue }
                 let (pa, pb) = (box(a), box(b))
                 let horizontal = pa.maxX == pb.x || pb.maxX == pa.x
                 let anchor = b.key == selected ? a : b      // fixed to the display that is not being edited
@@ -71,15 +74,14 @@ final class GuidePreview {
                 // the shared stretch of edge, measured from the anchor's top or left
                 let lo = horizontal ? max(pa.y, pb.y) - pAnchor.y : max(pa.x, pb.x) - pAnchor.x
                 let hi = horizontal ? min(pa.maxY, pb.maxY) - pAnchor.y : min(pa.maxX, pb.maxX) - pAnchor.x
-                let id = a.key + "|" + b.key
-                if let g = guides[id], g.anchor == anchor.key, g.horizontal == horizontal, g.offset > lo, g.offset < hi {
-                    next[id] = g                            // keep the line still while it stays on the shared edge
-                } else {
-                    next[id] = (anchor.key, horizontal, (lo + hi) / 2)
-                }
+                if best == nil || hi - lo > best!.hi - best!.lo { best = ([a.key, b.key], anchor.key, horizontal, lo, hi) }
             }
         }
-        guides = next
+        guard let b = best else { guide = nil; return }
+        if let g = guide, g.pair == b.pair, g.anchor == b.anchor, g.horizontal == b.horizontal, g.offset > b.lo, g.offset < b.hi {
+            return                                          // still on the shared edge: the line stays still
+        }
+        guide = (b.pair, b.anchor, b.horizontal, (b.lo + b.hi) / 2)
     }
 
     private static func screenID(_ s: NSScreen) -> CGDirectDisplayID? {
@@ -100,14 +102,15 @@ final class GuidePreview {
         // place each line on its anchor's screen as it is now (screen coordinates: y grows upward)
         let ids = Dictionary(DisplayManager.keys().map { ($0.1, $0.0) }, uniquingKeysWith: { a, _ in a })
         let frame = { (key: String) in ids[key].flatMap { id in NSScreen.screens.first { Self.screenID($0) == id }?.frame } }
-        var h: [CGFloat] = [], v: [CGFloat] = []
-        for g in guides.values {
-            guard let f = frame(g.anchor) else { continue }
-            if g.horizontal { h.append(f.maxY - CGFloat(g.offset)) } else { v.append(f.minX + CGFloat(g.offset)) }
+        var line: (horizontal: Bool, at: CGFloat)?
+        if let g = guide, let f = frame(g.anchor) {
+            line = (g.horizontal, g.horizontal ? f.maxY - CGFloat(g.offset) : f.minX + CGFloat(g.offset))
         }
+        let onPair = Set((guide?.pair ?? []).compactMap { ids[$0] })   // drawn on the two screens it crosses
         let selectedID = selected.flatMap { ids[$0] }
         for (id, w) in windows {
-            w.guide.horizontal = h; w.guide.vertical = v; w.guide.isSelected = id == selectedID
+            w.guide.line = onPair.contains(id) ? line : nil
+            w.guide.isSelected = id == selectedID
             w.guide.needsDisplay = true
         }
     }
@@ -135,8 +138,7 @@ private final class GuideWindow: NSWindow {
 }
 
 private final class GuideView: NSView {
-    var horizontal: [CGFloat] = []      // guide positions, global screen coordinates
-    var vertical: [CGFloat] = []
+    var line: (horizontal: Bool, at: CGFloat)?   // global screen coordinates
     var isSelected = false
 
     override func draw(_ dirtyRect: NSRect) {
@@ -145,17 +147,17 @@ private final class GuideView: NSView {
             NSColor.systemGreen.withAlphaComponent(0.8).setStroke()
             let edge = NSBezierPath(rect: bounds.insetBy(dx: 3, dy: 3)); edge.lineWidth = 6; edge.stroke()
         }
-        // a 1 pt line with a dark halo, readable on any wallpaper
+        guard let line else { return }
+        let l = NSBezierPath()
+        if line.horizontal {
+            let y = line.at - frame.minY
+            l.move(to: NSPoint(x: 0, y: y)); l.line(to: NSPoint(x: bounds.width, y: y))
+        } else {
+            let x = line.at - frame.minX
+            l.move(to: NSPoint(x: x, y: 0)); l.line(to: NSPoint(x: x, y: bounds.height))
+        }
         for (color, width) in [(NSColor.black.withAlphaComponent(0.6), 3.0), (NSColor.systemGreen, 1.0)] {
-            color.setStroke()
-            for gy in horizontal {
-                let y = gy - frame.minY, l = NSBezierPath(); l.lineWidth = width
-                l.move(to: NSPoint(x: 0, y: y)); l.line(to: NSPoint(x: bounds.width, y: y)); l.stroke()
-            }
-            for gx in vertical {
-                let x = gx - frame.minX, l = NSBezierPath(); l.lineWidth = width
-                l.move(to: NSPoint(x: x, y: 0)); l.line(to: NSPoint(x: x, y: bounds.height)); l.stroke()
-            }
+            color.setStroke(); l.lineWidth = width; l.stroke()   // a dark halo, readable on any wallpaper
         }
     }
 }
