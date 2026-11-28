@@ -1,0 +1,8 @@
+<svg fill="#ffffff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>DisplayProfiles</title>
+  
+  <!-- The letter D tiled from three screens: a portrait display is the stem, two screens make the bowl.
+       Grid: 208 tall, every gap 12, tile corners r12, bowl corners r86 -->
+  <rect x="36" y="24" width="60" height="208" rx="12" fill="#ffffff"/>
+  <path fill="#ffffff" d="M120 24H134A86 86 0 0 1 220 110A12 12 0 0 1 208 122H120A12 12 0 0 1 108 110V36A12 12 0 0 1 120 24Z"/>
+  <path fill="#ffffff" d="M120 134H208A12 12 0 0 1 220 146A86 86 0 0 1 134 232H120A12 12 0 0 1 108 220V146A12 12 0 0 1 120 134Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>DisplayProfiles</title>
+  <!-- Small-size cut (16-32 px, the menu bar): gaps 20 so they stay open at 16 px, corners r14, bowl r80 -->
+  <rect x="36" y="24" width="56" height="208" rx="14" fill="#000"/>
+  <path fill="#000" d="M126 24H140A80 80 0 0 1 220 104A14 14 0 0 1 206 118H126A14 14 0 0 1 112 104V38A14 14 0 0 1 126 24Z"/>
+  <path fill="#000" d="M126 138H206A14 14 0 0 1 220 152A80 80 0 0 1 140 232H126A14 14 0 0 1 112 218V152A14 14 0 0 1 126 138Z"/>
+</svg>

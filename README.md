@@ -104,7 +104,8 @@ swift run DisplayProfiles --self-check     # print the current layout and check 
 ```
 
 The `.app` bundle is needed for notifications and launch at login. The icon is drawn by
-`swift scripts/make-icon.swift` into `Resources/AppIcon.icns`. The website lives in [`docs/`](docs/).
+`swift scripts/make-icon.swift` into `Resources/AppIcon.icns`. The website lives in [`docs/`](docs/), and the logo
+files and their usage guide in [`brand/`](brand/GUIDELINES.md).
 
 ## License
 

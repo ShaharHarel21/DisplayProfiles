@@ -49,20 +49,36 @@ struct DisplayProfilesApp: App {
 }
 
 enum Icon {
-    /// The website's mark, three stacked bars, as an 18 pt template image so the menu bar tints it.
+    /// The logo's small-size cut (brand/symbol-small.svg: a D tiled from three screens) as a template image,
+    /// 16 pt tall in an 18 pt square, so the menu bar tints it.
     static let menuBar: NSImage = {
-        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { r in
-            let s = r.width / 24
-            NSColor.black.setFill()
-            for (x, y, w) in [(2.0, 2.5, 20.0), (2.0, 9.25, 14.0), (2.0, 16.0, 8.0)] {
-                NSBezierPath(roundedRect: NSRect(x: x * s, y: y * s, width: w * s, height: 5.5 * s),
-                             xRadius: 2.75 * s, yRadius: 2.75 * s).fill()
-            }
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            let s: CGFloat = 16 / 208                       // the mark is 208 tall on its 256 grid
+            ctx.translateBy(x: 9 - 128 * s, y: 9 - 128 * s)  // centre the grid's middle on the image's
+            ctx.scaleBy(x: s, y: s)
+            for p in [tile(36, 24, 56, 208, [14, 14, 14, 14]),
+                      tile(112, 24, 108, 94, [14, 80, 14, 14]),
+                      tile(112, 138, 108, 94, [14, 14, 80, 14])] { ctx.addPath(p) }
+            ctx.setFillColor(NSColor.black.cgColor)
+            ctx.fillPath()
             return true
         }
         img.isTemplate = true
         return img
     }()
+
+    /// A rectangle with its own radius per corner (top-left, top-right, bottom-right, bottom-left), y down.
+    private static func tile(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: [CGFloat]) -> CGPath {
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: x + r[0], y: y))
+        p.addArc(tangent1End: CGPoint(x: x + w, y: y), tangent2End: CGPoint(x: x + w, y: y + h), radius: r[1])
+        p.addArc(tangent1End: CGPoint(x: x + w, y: y + h), tangent2End: CGPoint(x: x, y: y + h), radius: r[2])
+        p.addArc(tangent1End: CGPoint(x: x, y: y + h), tangent2End: CGPoint(x: x, y: y), radius: r[3])
+        p.addArc(tangent1End: CGPoint(x: x, y: y), tangent2End: CGPoint(x: x + w, y: y), radius: r[0])
+        p.closeSubpath()
+        return p
+    }
 }
 
 enum Windows {

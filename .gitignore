@@ -15,3 +15,6 @@ docs/.taste-skill/
 *.dmg
 # local notes
 TEST_PLAN.md
+.claude/
+# logo exploration (concepts, renders); the final files are in brand/
+design/
