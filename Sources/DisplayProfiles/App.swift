@@ -117,6 +117,8 @@ enum Windows {
 struct ManagerView: View {
     @EnvironmentObject var app: AppController
     @State private var sel: UUID?
+    @State private var confirmDelete = false
+    private var selName: String { app.store.profiles.first { $0.id == sel }?.name ?? "" }
     var body: some View {
         NavigationSplitView {
             List(selection: $sel) {
@@ -132,10 +134,12 @@ struct ManagerView: View {
             .safeAreaInset(edge: .bottom) {
                 HStack {
                     Button { sel = app.newProfile() } label: { Label(L.t("New profile"), systemImage: "plus") }
-                        .help(L.t("Adds a profile from the current layout"))
+                        .keyboardShortcut("n")
+                        .help(L.t("Adds a profile from the current layout") + " (⌘N)")
                     Spacer()
-                    Button { app.store.profiles.removeAll { $0.id == sel }; sel = nil } label: { Image(systemName: "minus") }
-                        .disabled(sel == nil).help(L.t("Delete"))
+                    Button { confirmDelete = true } label: { Image(systemName: "minus") }
+                        .keyboardShortcut(.delete, modifiers: .command)
+                        .disabled(sel == nil).help(L.t("Delete") + " (⌘⌫)")
                 }
                 .buttonStyle(.borderless).padding(8)
             }
@@ -154,5 +158,19 @@ struct ManagerView: View {
             }
         }
         .environment(\.layoutDirection, L.direction)
+        .alert(L.t("Delete “%@”?", selName), isPresented: $confirmDelete) {
+            Button(L.t("Delete"), role: .destructive) { app.store.profiles.removeAll { $0.id == sel }; sel = nil }
+            Button(L.t("Cancel"), role: .cancel) {}
+        }
+        // no menu bar in an accessory app, so window shortcuts live on zero-size buttons (not .hidden(): those get no keys)
+        .background {
+            Group {
+                ForEach(Array(app.store.profiles.prefix(9).enumerated()), id: \.element.id) { i, p in
+                    Button("") { sel = p.id }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+                }
+                Button("") { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w")
+            }
+            .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
+        }
     }
 }

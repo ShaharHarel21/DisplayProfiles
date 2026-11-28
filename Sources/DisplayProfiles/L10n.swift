@@ -54,6 +54,7 @@ enum L {
         "Display not connected – can't change resolution": "המסך לא מחובר – אי אפשר לשנות רזולוציה",
         "Delete": "מחק",
         "New profile": "פרופיל חדש",
+        "Delete “%@”?": "למחוק את “%@”?",
         "Position": "מיקום",
         "Guide lines": "קווי עזר",
         "Shows this layout on your screens with a guide line through the middle display and every display next to it. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back.": "מציג את הסידור על המסכים עם קו עזר שעובר דרך המסך האמצעי וכל מסך שצמוד אליו. שינויים כאן מזיזים את המסכים מיד: שמור משאיר אותם, וכיבוי הקו מחזיר את המסכים.",
