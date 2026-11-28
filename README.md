@@ -28,17 +28,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/hero.jpg" alt="An Office profile with two 27-inch monitors above a MacBook, picked from the DisplayProfiles menu" width="100%">
+  <img src="docs/readme/menu.jpg" alt="The DisplayProfiles menu in the menu bar, with the Profiles submenu open: home-office middle laptop and home-office stand" width="100%">
 </p>
+
+<p align="center"><a href="https://shaharharel21.github.io/DisplayProfiles/">Watch it work on the website</a></p>
 
 ## Why
 
 Every time you move a Mac to another desk, macOS guesses where your monitors are, and you drag them back by
 hand in System Settings. DisplayProfiles remembers each desk, so the screen on your left stays on your left.
-
-<p align="center">
-  <img src="docs/readme/before-after.jpg" alt="Displays scattered without a profile, and lined up with the Office profile" width="100%">
-</p>
 
 ## Features
 
@@ -67,10 +65,6 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 
 ## Use
 
-<p align="center">
-  <img src="docs/readme/setup.jpg" alt="Three steps: arrange displays in System Settings, save the layout as a profile, plug in and the profile applies" width="100%">
-</p>
-
 1. Connect your displays and arrange them in **System Settings → Displays**.
 2. Menu bar icon → **Save current layout as profile…**, and name it after the desk.
 3. Next time those displays connect, the profile applies by itself. Or pick it under **Profiles** in the menu.
@@ -78,6 +72,10 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 ### Edit a profile
 
 Menu bar icon → **Edit profiles…** opens the profiles window. **New profile** adds one from the current layout.
+
+<p align="center">
+  <img src="docs/readme/editor.jpg" alt="The profiles window: two Dell monitors and the MacBook's built-in display drawn to scale, with the selected display's position, resolution and mirroring" width="100%">
+</p>
 
 - **Drag** a display to move it. It slides along the other displays' edges, as in System Settings.
 - **Position** shows X and Y from the main display's top-left. Type a value, use the steppers, or press the
@@ -89,6 +87,10 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
   the line off or closing the window without saving puts the screens back.
 - While the profiles window is open, nothing is applied automatically: **Apply changes** applies the profile.
 - Pick the **main display**, the **resolution** and **mirroring** per display.
+
+<p align="center">
+  <img src="docs/readme/guide.jpg" alt="Guide lines on: a green line runs across the screen at the height of the middle display's edge, and a green frame marks the selected screen" width="100%">
+</p>
 
 ### Good to know
 
@@ -103,7 +105,7 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
 swift build                                # compile
 swift test                                 # arrangement rules: no overlap, snapping, nudging
 swift run DisplayProfiles --self-check     # print the current layout and check it reads back
-./build_app.sh 1.2.0                       # universal DisplayProfiles.app + DisplayProfiles.dmg
+./build_app.sh 1.3.0                       # universal DisplayProfiles.app + DisplayProfiles.dmg
 ```
 
 The `.app` bundle is needed for notifications and launch at login. The icon is drawn by
@@ -112,5 +114,4 @@ files and their usage guide in [`brand/`](brand/GUIDELINES.md).
 
 ## License
 
-[MIT](LICENSE) · Images above are illustrations from the [website](https://shaharharel21.github.io/DisplayProfiles/).
-Product names and logos are trademarks of their owners.
+[MIT](LICENSE) · Screenshots are of the app on macOS. Product names and logos are trademarks of their owners.
