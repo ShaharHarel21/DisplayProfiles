@@ -13,3 +13,5 @@ docs/.taste-skill/
 /favicon.svg
 /share.jpg
 *.dmg
+# local notes
+TEST_PLAN.md
