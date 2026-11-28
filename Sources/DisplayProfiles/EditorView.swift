@@ -186,7 +186,7 @@ struct EditorView: View {
                     Stepper("Y", onIncrement: { selected = d.key; nudgeSelected(0, 1) }, onDecrement: { selected = d.key; nudgeSelected(0, -1) }).labelsHidden()
                 }
                 .environment(\.layoutDirection, .leftToRight)
-                Text(L.t("Arrow keys move the selected display 1 pt. It only slides along the edge it shares."))
+                Text(L.t("Arrow keys move the selected display 1 pt, Shift+arrow 10 pt. It only slides along the edge it shares."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Toggle(L.t("Main display"), isOn: Binding(get: { profile.displays[i].isMain }, set: { on in
