@@ -8,7 +8,7 @@
   <b>Save how your monitors are arranged at each desk.<br>Plug in again, and every screen goes back in place.</b>
 </p>
 
-<p align="center">
+<p align="center" dir="rtl">
   אפליקציית menu bar ל-macOS ששומרת סידורי מסכים כפרופילים ומחזירה אותם כשמחברים שוב את אותם מסכים.
 </p>
 
