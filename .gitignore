@@ -6,3 +6,9 @@ DisplayProfiles.app/
 .impeccable/
 .taste-skill/
 docs/.taste-skill/
+# design kit and screenshots copied in from the site build, not part of the app
+/assets/
+/shots/
+/index.html
+/favicon.svg
+/share.jpg
