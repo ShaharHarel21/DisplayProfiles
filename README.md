@@ -1,58 +1,112 @@
-# DisplayProfiles
+<p align="center">
+  <img src="docs/readme/icon.png" width="128" height="128" alt="DisplayProfiles icon">
+</p>
 
-A menu bar app for macOS that saves how your external displays are arranged as profiles, and puts
-them back when you plug the same displays in again.
+<h1 align="center">DisplayProfiles</h1>
 
-אפליקציית menu bar ל-macOS ששומרת סידורי מסכים כפרופילים ומחזירה אותם כשמחברים שוב את אותם מסכים.
+<p align="center">
+  <b>Save how your monitors are arranged at each desk.<br>Plug in again, and every screen goes back in place.</b>
+</p>
 
-Website: https://shaharharel21.github.io/DisplayProfiles/
+<p align="center">
+  אפליקציית menu bar ל-macOS ששומרת סידורי מסכים כפרופילים ומחזירה אותם כשמחברים שוב את אותם מסכים.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ShaharHarel21/DisplayProfiles/releases/latest"><img src="https://img.shields.io/github/v/release/ShaharHarel21/DisplayProfiles?color=1f6b3a&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-1f6b3a?logo=apple&logoColor=white" alt="macOS 13 or later">
+  <img src="https://img.shields.io/badge/Apple%20silicon%20%26%20Intel-universal-1f6b3a" alt="Apple silicon and Intel">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShaharHarel21/DisplayProfiles?color=1f6b3a" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ShaharHarel21/DisplayProfiles/releases/latest/download/DisplayProfiles.dmg"><b>Download for Mac</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://shaharharel21.github.io/DisplayProfiles/">Website</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/ShaharHarel21/DisplayProfiles/releases">Release notes</a>
+</p>
+
+<p align="center">
+  <img src="docs/readme/hero.jpg" alt="An Office profile with two 27-inch monitors above a MacBook, picked from the DisplayProfiles menu" width="100%">
+</p>
+
+## Why
+
+Every time you move a Mac to another desk, macOS guesses where your monitors are, and you drag them back by
+hand in System Settings. DisplayProfiles remembers each desk, so the screen on your left stays on your left.
+
+<p align="center">
+  <img src="docs/readme/before-after.jpg" alt="Displays scattered without a profile, and lined up with the Office profile" width="100%">
+</p>
+
+## Features
+
+| | |
+|---|---|
+| **Profiles per desk** | Save the current layout as Office, Home, Travel, and keep several for the same displays. |
+| **Applies on its own** | About 2 seconds after the same displays connect, the matching profile is applied. Turn **Apply automatically** off to switch only from the menu. |
+| **Everything a layout holds** | Each display's position, resolution (HiDPI kept), refresh rate, which display is main, and mirroring. |
+| **An editor like System Settings** | Drag displays: they never overlap, always touch another, and edges line up when close. |
+| **Exact placement** | Type X and Y, use the 1 pt steppers, or nudge with the arrow keys along the shared edge. |
+| **Guide lines on the real screens** | One green line across the shared edge, live while you edit, until it runs straight across the bezel. |
+| **English and Hebrew** | Follows the system language. |
 
 ## Install
 
-1. Download [DisplayProfiles.dmg](https://github.com/ShaharHarel21/DisplayProfiles/releases/latest/download/DisplayProfiles.dmg)
-   (or pick a version on [Releases](https://github.com/ShaharHarel21/DisplayProfiles/releases)) and open it.
+1. Download **[DisplayProfiles.dmg](https://github.com/ShaharHarel21/DisplayProfiles/releases/latest/download/DisplayProfiles.dmg)** and open it.
 2. Drag **DisplayProfiles** onto the **Applications** folder beside it, then eject the disk image.
 3. The app is not notarized, so macOS blocks the first launch. Open **System Settings → Privacy & Security**
    and click **Open Anyway**, or run:
 
-       xattr -dr com.apple.quarantine /Applications/DisplayProfiles.app
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/DisplayProfiles.app
+   ```
 
 Requires macOS 13 or later, on Apple silicon or Intel.
 
 ## Use
 
-1. Connect your displays and arrange them in System Settings → Displays.
-2. Menu bar icon → **Save current layout as profile…** and name it after the desk (Office, Home).
-3. Next time the same set of displays is connected, the profile is applied about 2 seconds later.
-   Turn **Apply automatically** off to switch only by clicking a profile in the menu.
+<p align="center">
+  <img src="docs/readme/setup.jpg" alt="Three steps: arrange displays in System Settings, save the layout as a profile, plug in and the profile applies" width="100%">
+</p>
 
-**Edit profiles…** opens the profiles window. **New profile** adds one from the current layout; you can keep
-several for the same displays (desk and presenting, say). Drag displays to arrange them as in System Settings:
-they never overlap, always touch another display, and their edges line up when close. Pick the main display,
-resolution and mirroring per display.
+1. Connect your displays and arrange them in **System Settings → Displays**.
+2. Menu bar icon → **Save current layout as profile…**, and name it after the desk.
+3. Next time those displays connect, the profile applies by itself. Or pick it under **Profiles** in the menu.
 
-For exact placement, select a display and type its **Position** (X and Y from the main display's top-left),
-use the steppers, or press the arrow keys: 1 point at a time, sliding along the edge it shares.
+### Edit a profile
 
-Turn on **Guide lines** to see the layout on the real screens while you edit: one green line runs across the
-middle of the selected display's longest shared edge, on those two screens, and every change in the editor
-moves the screens and the line at once. When the line runs straight across the bezel, the screens line up.
-**Save** keeps the layout; turning the line off or closing the window without saving puts the screens back.
+Menu bar icon → **Edit profiles…** opens the profiles window. **New profile** adds one from the current layout.
 
-## Build
+- **Drag** a display to move it. It slides along the other displays' edges, as in System Settings.
+- **Position** shows X and Y from the main display's top-left. Type a value, use the steppers, or press the
+  arrow keys: 1 point at a time, along the edge the display shares.
+- **Guide lines** shows the layout on the real screens while you edit: one green line across the middle of the
+  selected display's longest shared edge. Every change moves the screens and the line at once. When the line
+  runs straight across the bezel, the screens line up. **Save** keeps the layout; turning the line off or
+  closing the window without saving puts the screens back.
+- Pick the **main display**, the **resolution** and **mirroring** per display.
 
-    swift build                      # compile
-    swift test                       # arrangement rules (no overlap, snapping)
-    swift run DisplayProfiles --self-check   # print the current layout and check it reads back
-    ./build_app.sh 1.1.0             # universal DisplayProfiles.app + DisplayProfiles.dmg
+### Good to know
+
+- Profiles live in `~/Library/Application Support/DisplayProfiles/profiles.json`.
+- To override the language: `defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`), then restart the app.
+- Not supported: rotation (macOS has no public API for it), a keyboard shortcut per profile, brightness control.
+
+## Build from source
+
+```bash
+swift build                                # compile
+swift test                                 # arrangement rules: no overlap, snapping, nudging
+swift run DisplayProfiles --self-check     # print the current layout and check it reads back
+./build_app.sh 1.2.0                       # universal DisplayProfiles.app + DisplayProfiles.dmg
+```
 
 The `.app` bundle is needed for notifications and launch at login. The icon is drawn by
-`swift scripts/make-icon.swift` into `Resources/AppIcon.icns`.
-
-## Not supported
-
-Rotation (no public API), a global keyboard shortcut per profile, DDC brightness control.
+`swift scripts/make-icon.swift` into `Resources/AppIcon.icns`. The website lives in [`docs/`](docs/).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) · Images above are illustrations from the [website](https://shaharharel21.github.io/DisplayProfiles/).
+Product names and logos are trademarks of their owners.
