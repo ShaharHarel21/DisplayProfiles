@@ -41,6 +41,7 @@ struct EditorView: View {
                     Label(L.t("Apply changes"), systemImage: "play.fill")
                 }
                 .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!app.canApply(profile))   // its displays are not the ones connected now
                 .help(L.t("Apply changes") + " \u{2066}(⌘↩)\u{2069}")
                 Toggle(isOn: Binding(get: { guidesOn }, set: { on in
                     guidesOn = on

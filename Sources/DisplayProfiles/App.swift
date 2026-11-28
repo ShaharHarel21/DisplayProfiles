@@ -14,17 +14,23 @@ struct DisplayProfilesApp: App {
     var body: some Scene {
         MenuBarExtra {
             let match = app.matching()
-            Text(L.t("Connected displays: %d", app.connected.count))
-            if let l = app.store.lastApplied { Text(L.t("Active: %@", l)) }
+            let cur = DisplayManager.currentKeys()
+            Text(L.t("Connected displays: %d", cur.count))
+            // only while that profile's displays are the ones connected (not after the lid closes, say)
+            if let l = app.store.lastApplied, app.store.profiles.contains(where: { $0.name == l && $0.matchKeys == cur }) {
+                Text(L.t("Active: %@", l))
+            }
             Divider()
             // a submenu, so a long list of profiles folds away; it opens on hover like any macOS submenu
             Menu(L.t("Profiles")) {
                 ForEach(Array(app.store.profiles.enumerated()), id: \.element.id) { i, p in
+                    // a profile for other displays (another desk, or the lid open while it is closed) is greyed out
                     let b = Button {
                         app.apply(p)
                     } label: {
                         if p.id == match?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
                     }
+                    .disabled(p.matchKeys != cur)
                     // Cmd-1...9 for the first nine profiles
                     if i < 9 { b.keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))) } else { b }
                 }

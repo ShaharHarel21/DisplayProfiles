@@ -1,14 +1,29 @@
 import Foundation
 import CoreGraphics
 import AppKit
+import IOKit
 
 enum DisplayManager {
+    /// The displays in use. With the MacBook lid closed the built-in display is left out: some Macs keep it
+    /// online though it shows nothing, and profiles saved with the lid open must not match then.
     static func onlineIDs() -> [CGDirectDisplayID] {
         var n: UInt32 = 0
         CGGetOnlineDisplayList(0, nil, &n)
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(n))
         CGGetOnlineDisplayList(n, &ids, &n)
-        return Array(ids.prefix(Int(n)))
+        let online = Array(ids.prefix(Int(n)))
+        guard isLidClosed() else { return online }
+        return online.filter { CGDisplayIsBuiltin($0) == 0 }
+    }
+
+    /// True when a MacBook's lid is closed (clamshell mode). False on Macs without a lid.
+    static func isLidClosed() -> Bool {
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != 0 else { return false }
+        defer { IOObjectRelease(root) }
+        let v = IORegistryEntryCreateCFProperty(root, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue()
+        return (v as? Bool) ?? false
     }
 
     static func name(for id: CGDirectDisplayID) -> String {

@@ -3,6 +3,7 @@ import Combine
 import CoreGraphics
 import UserNotifications
 import ServiceManagement
+import AppKit
 
 final class AppController: ObservableObject {
     static let shared = AppController()
@@ -12,6 +13,7 @@ final class AppController: ObservableObject {
     private var debounce: DispatchWorkItem?
     private var attempted: String?   // "profileID|connected keys" already tried; prevents re-apply loops
     private var storeSub: AnyCancellable?
+    private var screenObserver: NSObjectProtocol?
     /// Profiles windows open now. While one is, nothing is applied automatically: the guide lines and the
     /// editor move the screens, and auto-apply would answer that by switching to another profile.
     var editorsOpen = 0
@@ -30,6 +32,11 @@ final class AppController: ObservableObject {
             if flags.contains(.beginConfigurationFlag) { return }
             DispatchQueue.main.async { AppController.shared.displaysChanged() }
         }, nil)
+        // closing or opening the lid changes the screens; catch it even when no reconfiguration callback comes
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in
+            AppController.shared.displaysChanged()
+        }
         autoMatch()
     }
 
@@ -48,6 +55,10 @@ final class AppController: ObservableObject {
         let all = store.profiles.filter { $0.matchKeys == cur }
         return all.first(where: currentMatches) ?? all.first { $0.name == store.lastApplied } ?? all.first
     }
+
+    /// True when exactly the profile's displays are connected now. Any other profile is for another setup
+    /// (another desk, or the lid open while it is closed) and is not applied.
+    func canApply(_ p: Profile) -> Bool { p.matchKeys == DisplayManager.currentKeys() }
 
     func autoMatch() {
         guard store.autoApply, editorsOpen == 0 else { return }
@@ -90,6 +101,7 @@ final class AppController: ObservableObject {
     }
 
     func apply(_ p: Profile) {
+        guard canApply(p) else { return }
         let ok = DisplayManager.apply(p)
         if ok { store.lastApplied = p.name; notify(L.t("Profile applied"), p.name) }
         else { notify(L.t("Failed to apply profile"), p.name) }
