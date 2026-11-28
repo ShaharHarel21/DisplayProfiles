@@ -6,6 +6,7 @@ struct EditorView: View {
     @State private var selected: String?
     @State private var dragBox: [String: Arrangement.Box] = [:]   // where a display sits while it is dragged
     @FocusState private var canvasFocused: Bool
+    @State private var guidesOn = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -37,24 +38,25 @@ struct EditorView: View {
             } else { Text(L.t("Select a display to edit")).foregroundStyle(.secondary) }
             HStack {
                 Button { app.apply(profile) } label: { Label(L.t("Apply now"), systemImage: "play.fill") }
-                Button { align() } label: { Label(L.t("Align with guide lines…"), systemImage: "ruler") }
-                    .disabled(selected == nil || !AlignmentHelper.canAlign(profile))
-                    .help(L.t("Connect this profile's displays and select one to align it."))
+                Toggle(isOn: Binding(get: { guidesOn }, set: { on in
+                    guidesOn = on
+                    if on { GuidePreview.start(profile, selected: selected) } else { GuidePreview.stop() }
+                })) { Label(L.t("Guide lines"), systemImage: "ruler") }
+                    .toggleStyle(.button)
+                    .disabled(!guidesOn && !GuidePreview.canShow(profile))
+                    .help(L.t("Shows this layout on your screens with a line across each shared edge. Changes here move the screens at once: Save keeps them, turning the lines off puts the screens back."))
                 Spacer()
                 Button(L.t("Save")) {
                     if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }
+                    if guidesOn { GuidePreview.saved() }
                 }.keyboardShortcut(.defaultAction)
             }
         }.padding().frame(minWidth: 560, minHeight: 520)
         .environment(\.layoutDirection, L.direction)
-    }
-
-    /// Shows guide lines on the real screens and lets the arrow keys nudge the selected display;
-    /// a kept result lands in this editor, to be saved like any other change.
-    func align() {
-        guard let k = selected else { return }
-        let edited = $profile
-        AlignmentHelper.start(profile, moving: k) { if let p = $0 { edited.wrappedValue = p } }
+        // with the guide lines on, every edit moves the real screens and the lines at once
+        .onChange(of: profile) { p in if guidesOn { GuidePreview.update(p, selected: selected) } }
+        .onChange(of: selected) { k in if guidesOn { GuidePreview.update(profile, selected: k) } }
+        .onDisappear { if guidesOn { GuidePreview.stop(); guidesOn = false } }   // unsaved changes go back
     }
 
     /// Scale and offset that fit every display into the canvas, whatever its coordinates

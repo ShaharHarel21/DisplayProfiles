@@ -33,15 +33,11 @@ resolution and mirroring per display.
 
 For exact placement, select a display and type its **Position** (X and Y from the main display's top-left),
 use the steppers, or press the arrow keys: 1 point at a time, sliding along the edge it shares.
-**Align with guide lines…** then checks it on the real screens: a green line runs across the middle of each
-shared edge, and the arrow keys (Shift for 10 pt) nudge the display until the line runs straight across the bezel.
 
-A profile saves each display's position, resolution (with its HiDPI pixel size), refresh rate,
-which display is main, and mirroring. Profiles live in
-`~/Library/Application Support/DisplayProfiles/profiles.json`.
-
-The language follows the system (English or Hebrew). Override it with
-`defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`) and restart the app.
+Turn on **Guide lines** to see the layout on the real screens while you edit: a green line runs across the
+middle of each shared edge, and every change in the editor moves the screens and the lines at once. When a
+line runs straight across the bezel, the screens line up. **Save** keeps the layout; turning the lines off
+or closing the window without saving puts the screens back.
 
 ## Build
 
