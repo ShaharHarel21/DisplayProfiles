@@ -3,3 +3,6 @@
 DisplayProfiles.app/
 *.zip
 .DS_Store
+.impeccable/
+.taste-skill/
+docs/.taste-skill/
