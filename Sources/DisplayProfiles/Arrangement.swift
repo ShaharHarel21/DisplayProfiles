@@ -65,42 +65,6 @@ enum Arrangement {
         return b
     }
 
-    enum Edge { case top, center, bottom }
-
-    /// Lines every box up with the neighbour it hangs off, walking out from box `root` (the main display):
-    /// boxes side by side line up by `edge`; boxes above or below are centred. Each keeps the side it was on.
-    /// A box that would then overlap one already placed moves to the nearest free spot.
-    static func autoAlign(_ boxes: [Box], root: Int, edge: Edge) -> [Box] {
-        guard boxes.indices.contains(root) else { return boxes }
-        var out = boxes, placed = [root], todo = [root]
-        while !todo.isEmpty {
-            let p = todo.removeFirst()
-            for n in boxes.indices where !placed.contains(n) && touches(boxes[p], boxes[n]) {
-                let (a, b) = (boxes[p], boxes[n]), parent = out[p]
-                var t = out[n]
-                if a.maxX == b.x || b.maxX == a.x {          // side by side
-                    t.x = a.maxX == b.x ? parent.maxX : parent.x - b.w
-                    switch edge {
-                    case .top: t.y = parent.y
-                    case .center: t.y = parent.y + (parent.h - b.h) / 2
-                    case .bottom: t.y = parent.maxY - b.h
-                    }
-                } else {                                      // above or below
-                    t.y = a.maxY == b.y ? parent.maxY : parent.y - b.h
-                    t.x = parent.x + (parent.w - b.w) / 2
-                }
-                let others = placed.map { out[$0] }
-                if others.contains(where: { overlaps(t, $0) }), let free = place(others.count, x: t.x, y: t.y,
-                                                                               in: others + [t], tolerance: 0) {
-                    t = free
-                }
-                out[n] = t
-                placed.append(n); todo.append(n)
-            }
-        }
-        return out
-    }
-
     private static func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
 
     private static func snap(_ v: Int, to targets: [Int], _ tolerance: Int) -> Int {
