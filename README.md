@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/icon.png" width="128" height="128" alt="DisplayProfiles icon">
+  <img src="brand/symbol-green.svg" width="128" height="128" alt="DisplayProfiles logo">
 </p>
 
 <h1 align="center">DisplayProfiles</h1>
