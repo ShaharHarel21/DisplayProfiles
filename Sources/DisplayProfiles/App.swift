@@ -17,14 +17,17 @@ struct DisplayProfilesApp: App {
             Text(L.t("Connected displays: %d", app.connected.count))
             if let l = app.store.lastApplied { Text(L.t("Active: %@", l)) }
             Divider()
-            Text(L.t("Profiles"))
-            ForEach(app.store.profiles) { p in
-                Button {
-                    app.apply(p)
-                } label: {
-                    if p.id == match?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
+            // a submenu, so a long list of profiles folds away; it opens on hover like any macOS submenu
+            Menu(L.t("Profiles")) {
+                ForEach(app.store.profiles) { p in
+                    Button {
+                        app.apply(p)
+                    } label: {
+                        if p.id == match?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
+                    }
                 }
             }
+            .disabled(app.store.profiles.isEmpty)
             if app.store.profiles.isEmpty {
                 Text(L.t("No profiles yet"))
                 Text(L.t("Connect your displays, arrange them in System Settings, then save the layout."))
