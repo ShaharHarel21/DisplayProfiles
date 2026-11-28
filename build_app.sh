@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds DisplayProfiles.app (needed for launch-at-login and notifications) and a zip for GitHub Releases.
+# Builds DisplayProfiles.app (needed for launch-at-login and notifications) and a .dmg for GitHub Releases.
 # Usage: ./build_app.sh <version>     e.g. ./build_app.sh 1.0.1
 set -e
 VERSION="${1:?usage: ./build_app.sh 1.2.0}"
@@ -24,7 +24,12 @@ cat > $A/Contents/Info.plist <<P
 </dict></plist>
 P
 codesign --force --sign - $A
-# one stable name, so releases/latest/download/DisplayProfiles.zip always points at the newest build
-rm -f DisplayProfiles.zip
-ditto -c -k --keepParent $A DisplayProfiles.zip
-echo "Built $A $VERSION and DisplayProfiles.zip — run: open $A"
+# a disk image with the app beside a link to Applications, so installing is one drag;
+# one stable name, so releases/latest/download/DisplayProfiles.dmg always points at the newest build
+STAGE=$(mktemp -d)
+cp -R $A "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+rm -f DisplayProfiles.dmg
+hdiutil create -volname "DisplayProfiles $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov DisplayProfiles.dmg >/dev/null
+rm -rf "$STAGE"
+echo "Built $A $VERSION and DisplayProfiles.dmg — run: open $A"

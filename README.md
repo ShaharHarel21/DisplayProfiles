@@ -9,9 +9,9 @@ Website: https://shaharharel21.github.io/DisplayProfiles/
 
 ## Install
 
-1. Download [DisplayProfiles.zip](https://github.com/ShaharHarel21/DisplayProfiles/releases/latest/download/DisplayProfiles.zip)
-   (or pick a version on [Releases](https://github.com/ShaharHarel21/DisplayProfiles/releases)) and unzip it.
-2. Move `DisplayProfiles.app` to `/Applications` and open it.
+1. Download [DisplayProfiles.dmg](https://github.com/ShaharHarel21/DisplayProfiles/releases/latest/download/DisplayProfiles.dmg)
+   (or pick a version on [Releases](https://github.com/ShaharHarel21/DisplayProfiles/releases)) and open it.
+2. Drag **DisplayProfiles** onto the **Applications** folder beside it, then eject the disk image.
 3. The app is not notarized, so macOS blocks the first launch. Open **System Settings → Privacy & Security**
    and click **Open Anyway**, or run:
 
@@ -43,7 +43,7 @@ The language follows the system (English or Hebrew). Override it with
     swift build                      # compile
     swift test                       # arrangement rules (no overlap, snapping)
     swift run DisplayProfiles --self-check   # print the current layout and check it reads back
-    ./build_app.sh 1.0.1             # universal DisplayProfiles.app + DisplayProfiles.zip
+    ./build_app.sh 1.1.0             # universal DisplayProfiles.app + DisplayProfiles.dmg
 
 The `.app` bundle is needed for notifications and launch at login. The icon is drawn by
 `swift scripts/make-icon.swift` into `Resources/AppIcon.icns`.
