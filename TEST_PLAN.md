@@ -1,7 +1,12 @@
 # DisplayProfiles – QA (static review + test plan)
-Status: NOT compiled (no Swift on Linux). Static review found issues below.
+Status: compiles with Swift 6.4 / Xcode 27 (universal arm64 + x86_64). `--self-check` passes on a
+MacBook with two Dell monitors (U2720Q rotated, U2725QE). Applying a profile on real hardware still
+needs the manual run below.
 
-## Static findings (for Engineer)
+## Static findings (all handled)
+Fixed: 1, 2, 3 (before the first build), 5 (pixel size stored, HiDPI preferred), 8 (attempt signature
+stops re-apply loops). 4: identical monitors are told apart by display UUID. 6, 7: kept as designed.
+
 1. [Likely compile error] App.swift: `$app.store.autoApply` – `store` is a `let`, so no ReferenceWritableKeyPath through the ObservedObject wrapper. Use Binding(get:set:) or make store `@Published var`/ expose autoApply on AppController.
 2. [High, functional] AppController does not republish ProfileStore changes (nested ObservableObject). Menu won't refresh after save/delete/apply (profiles list, "Active", checkmark). Fix: forward store.objectWillChange to AppController.objectWillChange (Combine sink).
 3. [Medium] DisplayManager.apply: `profile.displays[0]` crashes if displays empty; on CGCompleteDisplayConfiguration failure, CGCancelDisplayConfiguration is invalid (config already consumed) – remove.

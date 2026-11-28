@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Lightweight localization (no resource bundle, so it works with the plain binary and build_app.sh).
-/// Keys are the English strings (English = fallback). Override: `defaults write com.local.DisplayProfiles lang he|en`.
+/// Keys are the English strings (English = fallback). Override: `defaults write io.github.shaharharel21.DisplayProfiles lang he|en`.
 enum L {
     static var isHebrew: Bool {
         if let o = UserDefaults.standard.string(forKey: "lang") { return o == "he" }

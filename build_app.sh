@@ -1,19 +1,27 @@
 #!/bin/bash
-# Builds DisplayProfiles.app (needed for launch-at-login and notifications)
+# Builds DisplayProfiles.app (needed for launch-at-login and notifications) and a zip for GitHub Releases.
+# Usage: ./build_app.sh [version]     e.g. ./build_app.sh 1.0.0
 set -e
-swift build -c release
+VERSION="${1:-1.0.0}"
+swift build -c release --arch arm64 --arch x86_64
+BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DisplayProfiles
 A=DisplayProfiles.app; rm -rf $A; mkdir -p $A/Contents/MacOS
-cp .build/release/DisplayProfiles $A/Contents/MacOS/
+cp "$BIN" $A/Contents/MacOS/
 cat > $A/Contents/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.local.DisplayProfiles</string>
+<key>CFBundleIdentifier</key><string>io.github.shaharharel21.DisplayProfiles</string>
 <key>CFBundleName</key><string>DisplayProfiles</string>
+<key>CFBundleDisplayName</key><string>DisplayProfiles</string>
 <key>CFBundleExecutable</key><string>DisplayProfiles</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
 <key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 </dict></plist>
 P
 codesign --force --sign - $A
-echo "Built $A — run: open $A"
+rm -f DisplayProfiles-$VERSION.zip
+ditto -c -k --keepParent $A DisplayProfiles-$VERSION.zip
+echo "Built $A and DisplayProfiles-$VERSION.zip — run: open $A"
