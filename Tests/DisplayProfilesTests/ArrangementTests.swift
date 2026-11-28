@@ -56,6 +56,19 @@ final class ArrangementTests: XCTestCase {
         XCTAssertEqual(Arrangement.nudge(1, dx: 0, dy: -1, in: [main, right]), Box(x: 1728, y: -1, w: 2560, h: 1440))
     }
 
+    func testSlideStopsAtObstacle() {
+        let left = Box(x: 0, y: 0, w: 100, h: 100)
+        let a = Box(x: 100, y: 0, w: 100, h: 100)
+        // c sits 4 pt below a's bottom, and a only touches `left` while its top is above left's bottom
+        let c = Box(x: 100, y: 104, w: 100, h: 100)
+        XCTAssertEqual(Arrangement.slide(1, dx: 0, dy: 1, steps: 10, in: [left, a, c]), Box(x: 100, y: 4, w: 100, h: 100))
+        // d touches a right now, so the first step down is blocked
+        let d = Box(x: 100, y: 100, w: 100, h: 100)
+        XCTAssertNil(Arrangement.slide(1, dx: 0, dy: 1, steps: 10, in: [left, a, d]))
+        // free: all 10 steps
+        XCTAssertEqual(Arrangement.slide(1, dx: 0, dy: 1, steps: 10, in: [left, a]), Box(x: 100, y: 10, w: 100, h: 100))
+    }
+
     func testNudgeRefusesOverlapAndGaps() {
         let right = Box(x: 1728, y: 0, w: 2560, h: 1440)
         XCTAssertNil(Arrangement.nudge(1, dx: -1, dy: 0, in: [main, right]))   // into the MacBook

@@ -65,6 +65,17 @@ enum Arrangement {
         return b
     }
 
+    /// Box `i` moved by (`dx`, `dy`) once per step, up to `steps` times, stopping before the first step that
+    /// `nudge` refuses; nil when even the first step is refused.
+    static func slide(_ i: Int, dx: Int, dy: Int, steps: Int, in boxes: [Box]) -> Box? {
+        var all = boxes, moved: Box?
+        for _ in 0..<max(steps, 0) {
+            guard let b = nudge(i, dx: dx, dy: dy, in: all) else { break }
+            all[i] = b; moved = b
+        }
+        return moved
+    }
+
     /// A straight piece of guide line, in the same coordinates as the boxes.
     struct Segment: Equatable { var x1: Int, y1: Int, x2: Int, y2: Int }
 
