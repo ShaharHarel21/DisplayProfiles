@@ -125,7 +125,10 @@ struct ManagerView: View {
                 ForEach(app.store.profiles) { p in
                     Label(p.name, systemImage: "rectangle.on.rectangle").tag(p.id)
                         .contextMenu {
-                            Button(L.t("Delete"), role: .destructive) { app.store.profiles.removeAll { $0.id == p.id }; if p.id == sel { sel = nil } }
+                            Button(L.t("Delete"), role: .destructive) {
+                                pendingDelete = (p.id, p.name)
+                                confirmDelete = true
+                            }
                         }
                 }
             }

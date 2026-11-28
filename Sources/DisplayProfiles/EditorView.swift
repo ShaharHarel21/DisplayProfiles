@@ -65,8 +65,8 @@ struct EditorView: View {
                 // Shift+arrow as shortcuts (onMoveCommand can't see Shift); off unless the canvas has focus, so text fields keep selection
                 Button("") { nudgeSelected(0, -1, steps: 10) }.keyboardShortcut(.upArrow, modifiers: .shift).disabled(!canvasFocused)
                 Button("") { nudgeSelected(0, 1, steps: 10) }.keyboardShortcut(.downArrow, modifiers: .shift).disabled(!canvasFocused)
-                Button("") { nudgeSelected(-1, 0, steps: 10) }.keyboardShortcut(.leftArrow, modifiers: .shift).disabled(!canvasFocused)
-                Button("") { nudgeSelected(1, 0, steps: 10) }.keyboardShortcut(.rightArrow, modifiers: .shift).disabled(!canvasFocused)
+                Button("") { nudgeSelected(-1, 0, steps: 10) }.keyboardShortcut(.leftArrow, modifiers: .shift, localization: .withoutMirroring).disabled(!canvasFocused)
+                Button("") { nudgeSelected(1, 0, steps: 10) }.keyboardShortcut(.rightArrow, modifiers: .shift, localization: .withoutMirroring).disabled(!canvasFocused)
             }
             .focusable(false)
             .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
