@@ -68,6 +68,9 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 1. Connect your displays and arrange them in **System Settings → Displays**.
 2. Menu bar icon → **Save current layout as profile…**, and name it after the desk.
 3. Next time those displays connect, the profile applies by itself. Or pick it under **Profiles** in the menu.
+   Only profiles for the displays connected now can be picked; the rest are greyed out. With the MacBook lid
+   closed the built-in display counts as disconnected, so profiles saved with the lid open are greyed out until
+   you open it.
 
 ### Edit a profile
 
@@ -85,7 +88,8 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
   a monitor. Every change moves the screens and the line at once. Where the line runs straight across a bezel,
   those screens line up. **Save** stores the profile and applies it (when its displays are connected); turning
   the line off or closing the window without saving puts the screens back.
-- While the profiles window is open, nothing is applied automatically: **Apply changes** applies the profile.
+- While the profiles window is open, nothing is applied automatically: **Apply changes** applies the profile
+  (only when its displays are the ones connected).
 - Pick the **main display**, the **resolution** and **mirroring** per display.
 
 <p align="center">
