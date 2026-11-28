@@ -49,4 +49,15 @@ final class ArrangementTests: XCTestCase {
     func testSingleDisplayHasNowhereToGo() {
         XCTAssertNil(Arrangement.place(0, x: 50, y: 50, in: [main], tolerance: 50))
     }
+
+    func testNudgeSlidesAlongTheSharedEdge() {
+        let right = Box(x: 1728, y: 0, w: 2560, h: 1440)
+        XCTAssertEqual(Arrangement.nudge(1, dx: 0, dy: -1, in: [main, right]), Box(x: 1728, y: -1, w: 2560, h: 1440))
+    }
+
+    func testNudgeRefusesOverlapAndGaps() {
+        let right = Box(x: 1728, y: 0, w: 2560, h: 1440)
+        XCTAssertNil(Arrangement.nudge(1, dx: -1, dy: 0, in: [main, right]))   // into the MacBook
+        XCTAssertNil(Arrangement.nudge(1, dx: 1, dy: 0, in: [main, right]))    // a gap opens
+    }
 }

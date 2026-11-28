@@ -85,6 +85,22 @@ enum DisplayManager {
         }
     }
 
+    /// Moves displays to the given origins only (no mode change, so no flicker), for this login session.
+    /// The alignment guide calls it on every arrow key.
+    @discardableResult
+    static func applyOrigins(_ displays: [DisplayConfig]) -> Bool {
+        guard let main = displays.first(where: \.isMain) ?? displays.first else { return false }
+        var idByKey: [String: CGDirectDisplayID] = [:]
+        for (id, k) in keys() { idByKey[k] = id }
+        var cfg: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&cfg) == .success, let c = cfg else { return false }
+        for d in displays where d.mirrorOf == nil {
+            guard let id = idByKey[d.key] else { continue }
+            CGConfigureDisplayOrigin(c, id, Int32(d.x - main.x), Int32(d.y - main.y))
+        }
+        return CGCompleteDisplayConfiguration(c, .forSession) == .success
+    }
+
     @discardableResult
     static func apply(_ profile: Profile) -> Bool {
         guard let first = profile.displays.first else { return false }

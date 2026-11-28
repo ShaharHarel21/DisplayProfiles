@@ -55,6 +55,16 @@ enum Arrangement {
         return (joined.isEmpty ? free : joined).min { distance($0) < distance($1) }
     }
 
+    /// Box `i` moved by (`dx`, `dy`), if it then overlaps nothing and still shares an edge with another
+    /// box; nil otherwise. The alignment guide uses it, so a nudge only slides a display along an edge.
+    static func nudge(_ i: Int, dx: Int, dy: Int, in boxes: [Box]) -> Box? {
+        var b = boxes[i]; b.x += dx; b.y += dy
+        let others = boxes.indices.filter { $0 != i }
+        guard !others.contains(where: { overlaps(b, boxes[$0]) }),
+              others.contains(where: { touches(b, boxes[$0]) }) else { return nil }
+        return b
+    }
+
     private static func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
 
     private static func snap(_ v: Int, to targets: [Int], _ tolerance: Int) -> Int {

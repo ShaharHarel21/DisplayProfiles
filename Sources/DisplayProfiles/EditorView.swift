@@ -25,6 +25,9 @@ struct EditorView: View {
             } else { Text(L.t("Select a display to edit")).foregroundStyle(.secondary) }
             HStack {
                 Button { app.apply(profile) } label: { Label(L.t("Apply now"), systemImage: "play.fill") }
+                Button { align() } label: { Label(L.t("Align with guide lines…"), systemImage: "ruler") }
+                    .disabled(selected == nil || !AlignmentHelper.canAlign(profile))
+                    .help(L.t("Connect this profile's displays and select one to align it."))
                 Spacer()
                 Button(L.t("Save")) {
                     if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }
@@ -32,6 +35,14 @@ struct EditorView: View {
             }
         }.padding().frame(minWidth: 560, minHeight: 520)
         .environment(\.layoutDirection, L.direction)
+    }
+
+    /// Shows guide lines on the real screens and lets the arrow keys nudge the selected display;
+    /// a kept result lands in this editor, to be saved like any other change.
+    func align() {
+        guard let k = selected else { return }
+        let edited = $profile
+        AlignmentHelper.start(profile, moving: k) { if let p = $0 { edited.wrappedValue = p } }
     }
 
     /// Scale and offset that fit every display into the canvas, whatever its coordinates
