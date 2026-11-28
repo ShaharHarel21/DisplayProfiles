@@ -85,8 +85,8 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
 - **Guide lines** shows the layout on the real screens while you edit. A green line crosses the middle display
   and the displays beside it, and turns down (or up) into a display below or above it, such as a MacBook under
   a monitor. Every change moves the screens and the line at once. Where the line runs straight across a bezel,
-  those screens line up. **Save** keeps the layout; turning the line off or closing the window without saving
-  puts the screens back.
+  those screens line up. **Save** stores the profile and applies it (when its displays are connected); turning
+  the line off or closing the window without saving puts the screens back.
 - While the profiles window is open, nothing is applied automatically: **Apply changes** applies the profile.
 - Pick the **main display**, the **resolution** and **mirroring** per display.
 

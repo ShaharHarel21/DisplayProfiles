@@ -36,6 +36,7 @@ enum L {
         "Select a display to edit": "בחר מסך כדי לערוך",
         "Drag displays to arrange them. Edges snap together.": "גרור מסכים כדי לסדר אותם. הקצוות נצמדים.",
         "Apply changes": "החל שינויים",
+        "Saves the profile and applies it when its displays are connected.": "שומר את הפרופיל ומחיל אותו כשהמסכים שלו מחוברים.",
         "Main display": "מסך ראשי",
         "Resolution": "רזולוציה",
         "Mirror of": "שיקוף של",

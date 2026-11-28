@@ -50,8 +50,12 @@ struct EditorView: View {
                 Spacer()
                 Button(L.t("Save")) {
                     if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }
+                    // and apply it, when its displays are the ones connected; another desk's profile is only saved
+                    if GuidePreview.canShow(profile) { app.apply(profile) }
                     if guidesOn { GuidePreview.saved() }
-                }.keyboardShortcut(.defaultAction)
+                }
+                .keyboardShortcut(.defaultAction)
+                .help(L.t("Saves the profile and applies it when its displays are connected."))
             }
         }.padding().frame(minWidth: 560, minHeight: 520)
         .environment(\.layoutDirection, L.direction)
