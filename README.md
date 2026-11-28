@@ -9,7 +9,8 @@ Website: https://shaharharel21.github.io/DisplayProfiles/
 
 ## Install
 
-1. Download `DisplayProfiles-<version>.zip` from [Releases](https://github.com/ShaharHarel21/DisplayProfiles/releases/latest) and unzip it.
+1. Download [DisplayProfiles.zip](https://github.com/ShaharHarel21/DisplayProfiles/releases/latest/download/DisplayProfiles.zip)
+   (or pick a version on [Releases](https://github.com/ShaharHarel21/DisplayProfiles/releases)) and unzip it.
 2. Move `DisplayProfiles.app` to `/Applications` and open it.
 3. The app is not notarized, so macOS blocks the first launch. Open **System Settings → Privacy & Security**
    and click **Open Anyway**, or run:
@@ -38,7 +39,7 @@ The language follows the system (English or Hebrew). Override it with
 
     swift build                      # compile
     swift run DisplayProfiles --self-check   # print the current layout and check it reads back
-    ./build_app.sh 1.0.0             # universal DisplayProfiles.app + DisplayProfiles-1.0.0.zip
+    ./build_app.sh 1.0.1             # universal DisplayProfiles.app + DisplayProfiles.zip
 
 The `.app` bundle is needed for notifications and launch at login.
 

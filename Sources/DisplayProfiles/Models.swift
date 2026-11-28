@@ -20,7 +20,6 @@ struct Profile: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
     var displays: [DisplayConfig]
-    var hotkey: String? = nil
     var matchKeys: [String] { displays.map(\.key).sorted() }
 }
 

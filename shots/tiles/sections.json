@@ -1,0 +1,230 @@
+{
+ "url": "http://127.0.0.1:5300/index.html",
+ "views": {
+  "desktop": {
+   "width": 1440,
+   "height": 900,
+   "navH": 72,
+   "scrollHeight": 4341,
+   "screens": 4.82,
+   "sections": [
+    {
+     "n": 1,
+     "tag": "section",
+     "id": "",
+     "cls": "hero hero--triptych is-still is-entered",
+     "top": 0,
+     "h": 664,
+     "hScreens": 0.74,
+     "offGrid": 664,
+     "tiles": [
+      {
+       "file": "desktop-sec-01-a.jpg",
+       "scrollY": 0
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "tag": "section",
+     "id": "app",
+     "cls": "section",
+     "top": 664,
+     "h": 826,
+     "hScreens": 0.92,
+     "offGrid": 826,
+     "tiles": [
+      {
+       "file": "desktop-sec-02-a.jpg",
+       "scrollY": 664
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "tag": "section",
+     "id": "why",
+     "cls": "section statement mo-wh",
+     "top": 1490,
+     "h": 747,
+     "hScreens": 0.83,
+     "offGrid": 747,
+     "tiles": [
+      {
+       "file": "desktop-sec-03-a.jpg",
+       "scrollY": 1490
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "tag": "section",
+     "id": "setup",
+     "cls": "section",
+     "top": 2236,
+     "h": 721,
+     "hScreens": 0.8,
+     "offGrid": 721,
+     "tiles": [
+      {
+       "file": "desktop-sec-04-a.jpg",
+       "scrollY": 2236
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "tag": "section",
+     "id": "faq",
+     "cls": "section",
+     "top": 2957,
+     "h": 637,
+     "hScreens": 0.71,
+     "offGrid": 637,
+     "tiles": [
+      {
+       "file": "desktop-sec-05-a.jpg",
+       "scrollY": 2957
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "tag": "footer",
+     "id": "contact",
+     "cls": "footer closing",
+     "top": 3594,
+     "h": 747,
+     "hScreens": 0.83,
+     "offGrid": 747,
+     "tiles": [
+      {
+       "file": "desktop-sec-06-a.jpg",
+       "scrollY": 3441,
+       "cutTop": 153,
+       "height": 747
+      }
+     ]
+    }
+   ],
+   "consoleErrors": []
+  },
+  "mobile": {
+   "width": 390,
+   "height": 844,
+   "navH": 56,
+   "scrollHeight": 5673,
+   "screens": 6.72,
+   "sections": [
+    {
+     "n": 1,
+     "tag": "section",
+     "id": "",
+     "cls": "hero hero--triptych is-still is-entered",
+     "top": 0,
+     "h": 767,
+     "hScreens": 0.91,
+     "offGrid": 767,
+     "tiles": [
+      {
+       "file": "mobile-sec-01-a.jpg",
+       "scrollY": 0
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "tag": "section",
+     "id": "app",
+     "cls": "section",
+     "top": 767,
+     "h": 843,
+     "hScreens": 1,
+     "offGrid": 843,
+     "tiles": [
+      {
+       "file": "mobile-sec-02-a.jpg",
+       "scrollY": 767
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "tag": "section",
+     "id": "why",
+     "cls": "section statement mo-wh",
+     "top": 1610,
+     "h": 1064,
+     "hScreens": 1.26,
+     "offGrid": 220,
+     "tiles": [
+      {
+       "file": "mobile-sec-03-a.jpg",
+       "scrollY": 1610
+      },
+      {
+       "file": "mobile-sec-03-b.jpg",
+       "scrollY": 1830
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "tag": "section",
+     "id": "setup",
+     "cls": "section",
+     "top": 2674,
+     "h": 1549,
+     "hScreens": 1.84,
+     "offGrid": 705,
+     "tiles": [
+      {
+       "file": "mobile-sec-04-a.jpg",
+       "scrollY": 2674
+      },
+      {
+       "file": "mobile-sec-04-b.jpg",
+       "scrollY": 3379
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "tag": "section",
+     "id": "faq",
+     "cls": "section",
+     "top": 4223,
+     "h": 734,
+     "hScreens": 0.87,
+     "offGrid": 734,
+     "tiles": [
+      {
+       "file": "mobile-sec-05-a.jpg",
+       "scrollY": 4223
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "tag": "footer",
+     "id": "contact",
+     "cls": "footer closing",
+     "top": 4957,
+     "h": 715,
+     "hScreens": 0.85,
+     "offGrid": 715,
+     "tiles": [
+      {
+       "file": "mobile-sec-06-a.jpg",
+       "scrollY": 4829,
+       "cutTop": 128,
+       "height": 715
+      }
+     ]
+    }
+   ],
+   "consoleErrors": []
+  }
+ },
+ "at": "2026-11-28T14:21:12.230Z"
+}

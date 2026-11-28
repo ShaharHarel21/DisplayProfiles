@@ -78,7 +78,8 @@ final class AppController: ObservableObject {
         return p.displays.allSatisfy { d in
             guard let c = cur.first(where: { $0.key == d.key }) else { return false }
             return c.x - m.x == d.x - pm.x && c.y - m.y == d.y - pm.y &&
-                   c.width == d.width && c.height == d.height && c.mirrorOf == d.mirrorOf
+                   c.width == d.width && c.height == d.height && c.mirrorOf == d.mirrorOf &&
+                   abs(c.refresh - d.refresh) < 1 && (d.pixelWidth == nil || c.pixelWidth == d.pixelWidth)
         }
     }
 

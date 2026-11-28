@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds DisplayProfiles.app (needed for launch-at-login and notifications) and a zip for GitHub Releases.
-# Usage: ./build_app.sh [version]     e.g. ./build_app.sh 1.0.0
+# Usage: ./build_app.sh <version>     e.g. ./build_app.sh 1.0.1
 set -e
-VERSION="${1:-1.0.0}"
+VERSION="${1:?usage: ./build_app.sh 1.2.0}"
 swift build -c release --arch arm64 --arch x86_64
 BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DisplayProfiles
 A=DisplayProfiles.app; rm -rf $A; mkdir -p $A/Contents/MacOS
@@ -22,6 +22,7 @@ cat > $A/Contents/Info.plist <<P
 </dict></plist>
 P
 codesign --force --sign - $A
-rm -f DisplayProfiles-$VERSION.zip
-ditto -c -k --keepParent $A DisplayProfiles-$VERSION.zip
-echo "Built $A and DisplayProfiles-$VERSION.zip — run: open $A"
+# one stable name, so releases/latest/download/DisplayProfiles.zip always points at the newest build
+rm -f DisplayProfiles.zip
+ditto -c -k --keepParent $A DisplayProfiles.zip
+echo "Built $A $VERSION and DisplayProfiles.zip — run: open $A"

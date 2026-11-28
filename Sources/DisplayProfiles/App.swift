@@ -4,7 +4,6 @@ import AppKit
 @main
 struct DisplayProfilesApp: App {
     @StateObject private var app = AppController.shared
-    @State private var newName = ""
 
     init() {
         if CommandLine.arguments.contains("--self-check") { exit(AppController.shared.selfCheck() ? 0 : 1) }
