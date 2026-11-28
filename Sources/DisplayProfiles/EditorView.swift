@@ -5,6 +5,7 @@ struct EditorView: View {
     @State var profile: Profile
     @State private var selected: String?
     @State private var dragBox: [String: Arrangement.Box] = [:]   // where a display sits while it is dragged
+    @FocusState private var canvasFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -18,6 +19,17 @@ struct EditorView: View {
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             }
             .frame(height: 280)
+            .focusable()
+            .focused($canvasFocused)
+            .onMoveCommand { dir in   // arrow keys: 1 pt, only along a shared edge
+                switch dir {
+                case .up: nudgeSelected(0, -1)
+                case .down: nudgeSelected(0, 1)
+                case .left: nudgeSelected(-1, 0)
+                case .right: nudgeSelected(1, 0)
+                @unknown default: break
+                }
+            }
             .background(Color.secondary.opacity(0.08)).cornerRadius(8)
             .environment(\.layoutDirection, .leftToRight) // physical layout is never mirrored
             if let k = selected, let i = profile.displays.firstIndex(where: { $0.key == k }) {
@@ -73,31 +85,55 @@ struct EditorView: View {
             .frame(width: w, height: h)
             .offset(x: x, y: y)
             .gesture(DragGesture()
-                .onChanged { v in selected = d.key; dragBox[d.key] = placed(d, moved: v.translation, f) }
+                .onChanged { v in selected = d.key; canvasFocused = true; dragBox[d.key] = placed(d, moved: v.translation, f) }
                 .onEnded { v in
                     if let p = placed(d, moved: v.translation, f), let i = profile.displays.firstIndex(where: { $0.key == d.key }) {
                         profile.displays[i].x = p.x; profile.displays[i].y = p.y
                     }
                     dragBox[d.key] = nil
                 })
-            .onTapGesture { selected = d.key }
+            .onTapGesture { selected = d.key; canvasFocused = true }
     }
 
     /// Where display `d` lands when dragged by `t` canvas points: next to another display, never over one,
-    /// edges lining up within 12 canvas points. A mirrored display sits on its source and does not move.
-    func placed(_ d: DisplayConfig, moved t: CGSize, _ f: Fit) -> Arrangement.Box? {
+    /// edges lining up within 12 canvas points (`exact`: no lining up, for typed positions). A mirrored display sits on its source and does not move.
+    func placed(_ d: DisplayConfig, moved t: CGSize, _ f: Fit, exact: Bool = false) -> Arrangement.Box? {
         let free = profile.displays.filter { $0.mirrorOf == nil }
         guard d.mirrorOf == nil, let i = free.firstIndex(where: { $0.key == d.key }) else { return nil }
         let boxes = free.map { Arrangement.Box(x: $0.x, y: $0.y, w: $0.width, h: $0.height) }
         let dx = Int((t.width / f.scale).rounded()), dy = Int((t.height / f.scale).rounded())
-        return Arrangement.place(i, x: d.x + dx, y: d.y + dy, in: boxes, tolerance: Int(12 / f.scale))
+        return Arrangement.place(i, x: d.x + dx, y: d.y + dy, in: boxes, tolerance: exact ? 0 : Int(12 / f.scale))
     }
 
     /// After a resolution change the display may overlap a neighbour: move it to the nearest free spot.
     func reattach(_ i: Int) {
         let d = profile.displays[i]
-        guard let p = placed(d, moved: .zero, Fit(scale: 1, ox: 0, oy: 0)) else { return }
+        guard let p = placed(d, moved: .zero, Fit(scale: 1, ox: 0, oy: 0), exact: true) else { return }
         profile.displays[i].x = p.x; profile.displays[i].y = p.y
+    }
+
+    /// Moves the selected display by (`dx`, `dy`) points if it stays touching and overlaps nothing; else a beep.
+    func nudgeSelected(_ dx: Int, _ dy: Int) {
+        guard let k = selected else { return }
+        let free = profile.displays.filter { $0.mirrorOf == nil }
+        guard let i = free.firstIndex(where: { $0.key == k }), let j = profile.displays.firstIndex(where: { $0.key == k }),
+              let b = Arrangement.nudge(i, dx: dx, dy: dy, in: free.map { Arrangement.Box(x: $0.x, y: $0.y, w: $0.width, h: $0.height) })
+        else { NSSound.beep(); return }
+        profile.displays[j].x = b.x; profile.displays[j].y = b.y
+    }
+
+    /// X or Y of display `i`, counted from the main display's top-left as System Settings does. A typed value
+    /// lands on the nearest spot that touches another display and overlaps none.
+    func position(_ i: Int, x: Bool) -> Binding<Int> {
+        let main = profile.displays.first(where: \.isMain) ?? profile.displays[i]
+        return Binding(
+            get: { x ? profile.displays[i].x - main.x : profile.displays[i].y - main.y },
+            set: { v in
+                let d = profile.displays[i]
+                let want = x ? (v + main.x - d.x, 0) : (0, v + main.y - d.y)
+                guard let p = placed(d, moved: CGSize(width: want.0, height: want.1), Fit(scale: 1, ox: 0, oy: 0), exact: true) else { return }
+                profile.displays[i].x = p.x; profile.displays[i].y = p.y
+            })
     }
 
     func detail(_ i: Int) -> some View {
@@ -107,6 +143,20 @@ struct EditorView: View {
         let cur = DisplayMode(width: d.width, height: d.height, refresh: d.refresh)
         return VStack(alignment: .leading) {
             Text(d.name).font(.headline)
+            if d.mirrorOf == nil {
+                HStack(spacing: 6) {
+                    Text(L.t("Position"))
+                    Text("X").foregroundStyle(.secondary)
+                    TextField("X", value: position(i, x: true), format: .number).frame(width: 64)
+                    Stepper("X", onIncrement: { selected = d.key; nudgeSelected(1, 0) }, onDecrement: { selected = d.key; nudgeSelected(-1, 0) }).labelsHidden()
+                    Text("Y").foregroundStyle(.secondary).padding(.leading, 8)
+                    TextField("Y", value: position(i, x: false), format: .number).frame(width: 64)
+                    Stepper("Y", onIncrement: { selected = d.key; nudgeSelected(0, 1) }, onDecrement: { selected = d.key; nudgeSelected(0, -1) }).labelsHidden()
+                }
+                .environment(\.layoutDirection, .leftToRight)
+                Text(L.t("Arrow keys move the selected display 1 pt. It only slides along the edge it shares."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Toggle(L.t("Main display"), isOn: Binding(get: { profile.displays[i].isMain }, set: { on in
                 if on { for j in profile.displays.indices { profile.displays[j].isMain = (j == i) } } }))
             if !modes.isEmpty {

@@ -1,8 +1,9 @@
 import AppKit
 
-/// "Align with guide lines": a horizontal and a vertical line through the pointer, drawn on every connected
-/// screen, while the arrow keys nudge one display a point at a time (Shift: 10), applied live. When the lines
-/// run straight across the bezels, the screens line up physically and the pointer crosses without a jump.
+/// "Align with guide lines": a line across the middle of every edge the selected display shares with a
+/// neighbour (horizontal for side by side, vertical for stacked), fixed to the neighbour, while the arrow keys
+/// nudge the selected display a point at a time (Shift: 10), applied live. When each line runs straight across
+/// the bezel, the screens line up physically and the pointer crosses without a jump.
 /// Return keeps the new position in the profile, Esc puts the screens back as they were.
 final class AlignmentHelper {
     private static var current: AlignmentHelper?
@@ -12,7 +13,9 @@ final class AlignmentHelper {
     private let before: [DisplayConfig]
     private let done: (Profile?) -> Void
     private var windows: [CGDirectDisplayID: GuideWindow] = [:]
-    private var timer: Timer?
+    /// One guide per neighbour: its key, whether the line is horizontal, and the line's distance from the
+    /// neighbour's top (horizontal) or left edge (vertical), in points. Fixed for the whole session.
+    private var guides: [(key: String, horizontal: Bool, offset: CGFloat)] = []
     private var keyMonitor: Any?
     private var screenObserver: NSObjectProtocol?
 
@@ -31,6 +34,16 @@ final class AlignmentHelper {
     private init(_ p: Profile, _ key: String, _ done: @escaping (Profile?) -> Void) {
         profile = p; self.key = key; self.done = done
         before = DisplayManager.captureCurrent()
+        let box = { (d: DisplayConfig) in Arrangement.Box(x: d.x, y: d.y, w: d.width, h: d.height) }
+        guard let m = p.displays.first(where: { $0.key == key }).map(box) else { return }
+        for n in p.displays where n.key != key && n.mirrorOf == nil && Arrangement.touches(m, box(n)) {
+            let b = box(n)
+            if m.maxX == b.x || b.maxX == m.x {      // side by side: middle of the shared height
+                guides.append((n.key, true, CGFloat(max(m.y, b.y) + min(m.maxY, b.maxY)) / 2 - CGFloat(b.y)))
+            } else {                                  // stacked: middle of the shared width
+                guides.append((n.key, false, CGFloat(max(m.x, b.x) + min(m.maxX, b.maxX)) / 2 - CGFloat(b.x)))
+            }
+        }
     }
 
     private func begin() {
@@ -44,17 +57,19 @@ final class AlignmentHelper {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             (self?.handle(e) ?? false) ? nil : e
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.redraw() }
         NSApp.activate(ignoringOtherApps: true)
     }
 
     private var movingID: CGDirectDisplayID? { DisplayManager.keys().first { $0.1 == key }?.0 }
 
+    private static func screenID(_ s: NSScreen) -> CGDirectDisplayID? {
+        (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    }
+
     private func rebuildWindows() {
         var seen = Set<CGDirectDisplayID>()
         for screen in NSScreen.screens {
-            guard let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
-            else { continue }
+            guard let id = Self.screenID(screen) else { continue }
             seen.insert(id)
             let w = windows[id] ?? GuideWindow()
             w.setFrame(screen.frame, display: true)
@@ -71,9 +86,15 @@ final class AlignmentHelper {
         redraw()
     }
 
+    /// Places each guide on its neighbour's screen as it is now (screen coordinates: y grows upward).
     private func redraw() {
-        let p = NSEvent.mouseLocation
-        for w in windows.values where w.guide.pointer != p { w.guide.pointer = p; w.guide.needsDisplay = true }
+        let ids = Dictionary(DisplayManager.keys().map { ($0.1, $0.0) }, uniquingKeysWith: { a, _ in a })
+        var h: [CGFloat] = [], v: [CGFloat] = []
+        for g in guides {
+            guard let id = ids[g.key], let f = NSScreen.screens.first(where: { Self.screenID($0) == id })?.frame else { continue }
+            if g.horizontal { h.append(f.maxY - g.offset) } else { v.append(f.minX + g.offset) }
+        }
+        for w in windows.values { w.guide.horizontal = h; w.guide.vertical = v; w.guide.needsDisplay = true }
     }
 
     /// Arrow keys nudge (only along a shared edge), Return keeps, Esc cancels. Other keys pass through.
@@ -103,7 +124,6 @@ final class AlignmentHelper {
     }
 
     private func finish(keep: Bool) {
-        timer?.invalidate()
         if let m = keyMonitor { NSEvent.removeMonitor(m) }
         if let o = screenObserver { NotificationCenter.default.removeObserver(o) }
         windows.values.forEach { $0.close() }
@@ -128,13 +148,13 @@ private final class GuideWindow: NSWindow {
 }
 
 private final class GuideView: NSView {
-    var pointer = NSPoint.zero          // global, in screen coordinates
+    var horizontal: [CGFloat] = []      // guide positions, global screen coordinates
+    var vertical: [CGFloat] = []
     var isMoving = false
     var card: String?
 
     override func draw(_ dirtyRect: NSRect) {
         guard let frame = window?.frame else { return }
-        let x = pointer.x - frame.minX, y = pointer.y - frame.minY
         if isMoving {   // a frame round the display the arrow keys move
             NSColor.systemGreen.withAlphaComponent(0.8).setStroke()
             let edge = NSBezierPath(rect: bounds.insetBy(dx: 3, dy: 3)); edge.lineWidth = 6; edge.stroke()
@@ -142,13 +162,18 @@ private final class GuideView: NSView {
         // a 1 pt line with a dark halo, readable on any wallpaper
         for (color, width) in [(NSColor.black.withAlphaComponent(0.6), 3.0), (NSColor.systemGreen, 1.0)] {
             color.setStroke()
-            let h = NSBezierPath(); h.move(to: NSPoint(x: 0, y: y)); h.line(to: NSPoint(x: bounds.width, y: y))
-            let v = NSBezierPath(); v.move(to: NSPoint(x: x, y: 0)); v.line(to: NSPoint(x: x, y: bounds.height))
-            h.lineWidth = width; v.lineWidth = width; h.stroke(); v.stroke()
+            for gy in horizontal {
+                let y = gy - frame.minY, l = NSBezierPath(); l.lineWidth = width
+                l.move(to: NSPoint(x: 0, y: y)); l.line(to: NSPoint(x: bounds.width, y: y)); l.stroke()
+            }
+            for gx in vertical {
+                let x = gx - frame.minX, l = NSBezierPath(); l.lineWidth = width
+                l.move(to: NSPoint(x: x, y: 0)); l.line(to: NSPoint(x: x, y: bounds.height)); l.stroke()
+            }
         }
         guard let card else { return }
         let text = card + "\n" + L.t("Arrow keys move it 1 pt, Shift 10 pt. Return keeps, Esc cancels.") + "\n"
-            + L.t("Point at the seam and nudge until the lines run straight across.")
+            + L.t("Nudge until the green line runs straight across the seam.")
         let para = NSMutableParagraphStyle(); para.alignment = .center; para.lineSpacing = 4
         let s = NSAttributedString(string: text, attributes: [
             .font: NSFont.systemFont(ofSize: 15, weight: .medium), .foregroundColor: NSColor.white, .paragraphStyle: para])

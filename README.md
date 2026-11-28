@@ -31,6 +31,11 @@ several for the same displays (desk and presenting, say). Drag displays to arran
 they never overlap, always touch another display, and their edges line up when close. Pick the main display,
 resolution and mirroring per display.
 
+For exact placement, select a display and type its **Position** (X and Y from the main display's top-left),
+use the steppers, or press the arrow keys: 1 point at a time, sliding along the edge it shares.
+**Align with guide lines…** then checks it on the real screens: a green line runs across the middle of each
+shared edge, and the arrow keys (Shift for 10 pt) nudge the display until the line runs straight across the bezel.
+
 A profile saves each display's position, resolution (with its HiDPI pixel size), refresh rate,
 which display is main, and mirroring. Profiles live in
 `~/Library/Application Support/DisplayProfiles/profiles.json`.
