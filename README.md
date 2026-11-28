@@ -79,7 +79,7 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
 
 - **Drag** a display to move it. It slides along the other displays' edges, as in System Settings.
 - **Position** shows X and Y from the main display's top-left. Type a value, use the steppers, or press the
-  arrow keys: 1 point at a time, along the edge the display shares.
+  arrow keys: 1 point at a time (10 with ⇧), along the edge the display shares.
 - **Guide lines** shows the layout on the real screens while you edit. A green line crosses the middle display
   and the displays beside it, and turns down (or up) into a display below or above it, such as a MacBook under
   a monitor. Every change moves the screens and the line at once. Where the line runs straight across a bezel,
@@ -92,12 +92,37 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
   <img src="docs/readme/guide.jpg" alt="Guide lines on: a green line runs across the screen at the height of the middle display's edge, and a green frame marks the selected screen" width="100%">
 </p>
 
+### Keyboard shortcuts
+
+Menu bar menu, while it is open:
+
+| Keys | Action |
+| --- | --- |
+| ⌘1–⌘9 | Apply profile 1–9 |
+| ⌘S | Save current layout as profile… |
+| ⌘E | Edit profiles… |
+| ⌘Q | Quit |
+
+Profiles window:
+
+| Keys | Action |
+| --- | --- |
+| ⌘N | New profile |
+| ⌘1–⌘9 | Select profile 1–9 |
+| ⌘S or Return | Save (and apply, when its displays are connected) |
+| ⌘↩ | Apply changes |
+| ⌘G | Guide lines on or off |
+| ⌘⌫ | Delete the profile (asks first) |
+| ⌘W | Close the window |
+| ⌘] / ⌘[ | Select the next / previous display |
+| Arrow keys | Move the selected display 1 point; with ⇧, 10 points (stops short when another display is in the way). Works when the layout has focus: click a display first |
+
 ### Good to know
 
 - **Check for updates…** in the menu asks GitHub for the latest release and offers the download when it is newer.
 - Profiles live in `~/Library/Application Support/DisplayProfiles/profiles.json`.
 - To override the language: `defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`), then restart the app.
-- Not supported: rotation (macOS has no public API for it), a keyboard shortcut per profile, brightness control.
+- Not supported: rotation (macOS has no public API for it), a system-wide or custom shortcut per profile, brightness control.
 
 ## Build from source
 

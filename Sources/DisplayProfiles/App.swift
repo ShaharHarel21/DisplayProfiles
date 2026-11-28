@@ -19,12 +19,14 @@ struct DisplayProfilesApp: App {
             Divider()
             // a submenu, so a long list of profiles folds away; it opens on hover like any macOS submenu
             Menu(L.t("Profiles")) {
-                ForEach(app.store.profiles) { p in
-                    Button {
+                ForEach(Array(app.store.profiles.enumerated()), id: \.element.id) { i, p in
+                    let b = Button {
                         app.apply(p)
                     } label: {
                         if p.id == match?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
                     }
+                    // Cmd-1...9 for the first nine profiles
+                    if i < 9 { b.keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))) } else { b }
                 }
             }
             .disabled(app.store.profiles.isEmpty)
@@ -35,8 +37,8 @@ struct DisplayProfilesApp: App {
                 Label(L.t("No profile matches this setup"), systemImage: "exclamationmark.triangle")
             }
             Divider()
-            Button { Windows.promptSave() } label: { Label(L.t("Save current layout as profile…"), systemImage: "plus.rectangle.on.rectangle") }
-            Button { Windows.openManager() } label: { Label(L.t("Edit profiles…"), systemImage: "slider.horizontal.3") }
+            Button { Windows.promptSave() } label: { Label(L.t("Save current layout as profile…"), systemImage: "plus.rectangle.on.rectangle") }.keyboardShortcut("s")
+            Button { Windows.openManager() } label: { Label(L.t("Edit profiles…"), systemImage: "slider.horizontal.3") }.keyboardShortcut("e")
             Divider()
             Toggle(L.t("Apply automatically"), isOn: Binding(get: { app.store.autoApply }, set: { app.store.autoApply = $0 }))
             Toggle(L.t("Launch at login"), isOn: Binding(get: { app.launchAtLogin }, set: { app.setLaunchAtLogin($0) }))
@@ -115,25 +117,35 @@ enum Windows {
 struct ManagerView: View {
     @EnvironmentObject var app: AppController
     @State private var sel: UUID?
+    @State private var confirmDelete = false
+    @State private var pendingDelete: (id: UUID, name: String)?   // fixed when the alert opens, so its title survives sel clearing
     var body: some View {
         NavigationSplitView {
             List(selection: $sel) {
                 ForEach(app.store.profiles) { p in
                     Label(p.name, systemImage: "rectangle.on.rectangle").tag(p.id)
                         .contextMenu {
-                            Button(L.t("Delete"), role: .destructive) { app.store.profiles.removeAll { $0.id == p.id } }
+                            Button(L.t("Delete"), role: .destructive) {
+                                pendingDelete = (p.id, p.name)
+                                confirmDelete = true
+                            }
                         }
                 }
-                .onDelete { app.store.profiles.remove(atOffsets: $0) }
             }
             .frame(minWidth: 200)
             .safeAreaInset(edge: .bottom) {
                 HStack {
                     Button { sel = app.newProfile() } label: { Label(L.t("New profile"), systemImage: "plus") }
-                        .help(L.t("Adds a profile from the current layout"))
+                        .keyboardShortcut("n")
+                        .help(L.t("Adds a profile from the current layout") + " \u{2066}(⌘N)\u{2069}")
                     Spacer()
-                    Button { app.store.profiles.removeAll { $0.id == sel }; sel = nil } label: { Image(systemName: "minus") }
-                        .disabled(sel == nil).help(L.t("Delete"))
+                    Button {
+                        // while a text field is being edited, ⌘⌫ keeps its text meaning
+                        if let tv = NSApp.keyWindow?.firstResponder as? NSTextView { tv.deleteToBeginningOfLine(nil); return }
+                        if let p = app.store.profiles.first(where: { $0.id == sel }) { pendingDelete = (p.id, p.name); confirmDelete = true }
+                    } label: { Image(systemName: "minus") }
+                        .keyboardShortcut(.delete, modifiers: .command)
+                        .disabled(sel == nil).help(L.t("Delete") + " \u{2066}(⌘⌫)\u{2069}")
                 }
                 .buttonStyle(.borderless).padding(8)
             }
@@ -152,5 +164,22 @@ struct ManagerView: View {
             }
         }
         .environment(\.layoutDirection, L.direction)
+        .alert(L.t("Delete “%@”?", pendingDelete?.name ?? ""), isPresented: $confirmDelete) {
+            Button(L.t("Delete"), role: .destructive) {
+                if let id = pendingDelete?.id { app.store.profiles.removeAll { $0.id == id }; if sel == id { sel = nil } }
+            }
+            Button(L.t("Cancel"), role: .cancel) {}
+        }
+        // no menu bar in an accessory app, so window shortcuts live on zero-size buttons (not .hidden(): those get no keys)
+        .background {
+            Group {
+                ForEach(Array(app.store.profiles.prefix(9).enumerated()), id: \.element.id) { i, p in
+                    Button("") { sel = p.id }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+                }
+                Button("") { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w")
+            }
+            .focusable(false)
+            .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
+        }
     }
 }
