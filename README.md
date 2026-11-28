@@ -92,6 +92,7 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
 
 ### Good to know
 
+- **Check for updates…** in the menu asks GitHub for the latest release and offers the download when it is newer.
 - Profiles live in `~/Library/Application Support/DisplayProfiles/profiles.json`.
 - To override the language: `defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`), then restart the app.
 - Not supported: rotation (macOS has no public API for it), a keyboard shortcut per profile, brightness control.
