@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// Lightweight localization (no resource bundle, so it works with the plain binary and build_app.sh).
+/// Keys are the English strings (English = fallback). Override: `defaults write com.local.DisplayProfiles lang he|en`.
+enum L {
+    static var isHebrew: Bool {
+        if let o = UserDefaults.standard.string(forKey: "lang") { return o == "he" }
+        return Locale.preferredLanguages.first?.hasPrefix("he") ?? false
+    }
+    static var direction: LayoutDirection { isHebrew ? .rightToLeft : .leftToRight }
+
+    static func t(_ key: String) -> String { isHebrew ? (he[key] ?? key) : key }
+    static func t(_ key: String, _ args: CVarArg...) -> String {
+        String(format: t(key), arguments: args)
+    }
+
+    static let he: [String: String] = [
+        "Display Profiles": "פרופילי מסכים",
+        "Connected displays: %d": "מסכים מחוברים: %d",
+        "Active: %@": "פעיל: %@",
+        "Profiles": "פרופילים",
+        "No profiles yet": "אין פרופילים עדיין",
+        "Connect your displays, arrange them in System Settings, then save the layout.": "חבר את המסכים, סדר אותם בהגדרות המערכת ושמור את הסידור.",
+        "No profile matches this setup": "אין פרופיל שמתאים לסידור הזה",
+        "Save current layout as profile…": "שמור סידור נוכחי כפרופיל…",
+        "Edit profiles…": "ערוך פרופילים…",
+        "Apply automatically": "החלה אוטומטית",
+        "Launch at login": "הפעל בכניסה למערכת",
+        "Quit": "יציאה",
+        "Profile name": "שם הפרופיל",
+        "Office": "משרד",
+        "Save": "שמור",
+        "Cancel": "ביטול",
+        "Select a profile": "בחר פרופיל",
+        "Select a profile to edit its layout, or save the current one from the menu bar.": "בחר פרופיל לעריכת הסידור, או שמור את הנוכחי מתפריט הסרגל.",
+        "Select a display to edit": "בחר מסך כדי לערוך",
+        "Drag displays to arrange them. Edges snap together.": "גרור מסכים כדי לסדר אותם. הקצוות נצמדים.",
+        "Apply now": "החל עכשיו",
+        "Main display": "מסך ראשי",
+        "Resolution": "רזולוציה",
+        "Mirror of": "שיקוף של",
+        "None": "ללא",
+        "Display not connected – can't change resolution": "המסך לא מחובר – אי אפשר לשנות רזולוציה",
+        "Delete": "מחק",
+        "Profile applied": "פרופיל הופעל",
+        "Failed to apply profile": "הפעלת הפרופיל נכשלה",
+        "No matching profile": "אין פרופיל מתאים",
+        "Connected displays: %d. Save the current layout as a profile.": "מסכים מחוברים: %d. שמור את הסידור הנוכחי כפרופיל.",
+    ]
+}

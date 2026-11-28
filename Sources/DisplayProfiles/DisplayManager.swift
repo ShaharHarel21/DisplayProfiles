@@ -1,0 +1,101 @@
+import Foundation
+import CoreGraphics
+import AppKit
+
+enum DisplayManager {
+    static func onlineIDs() -> [CGDirectDisplayID] {
+        var n: UInt32 = 0
+        CGGetOnlineDisplayList(0, nil, &n)
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(n))
+        CGGetOnlineDisplayList(n, &ids, &n)
+        return Array(ids.prefix(Int(n)))
+    }
+
+    static func name(for id: CGDirectDisplayID) -> String {
+        if let s = NSScreen.screens.first(where: {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id }) {
+            return s.localizedName
+        }
+        return CGDisplayIsBuiltin(id) != 0 ? "Built-in Display" : "Display \(id)"
+    }
+
+    /// Stable keys per display. Identical monitors are disambiguated by display UUID
+    /// (fallback: numeric suffix if the UUID is unavailable).
+    static func keys() -> [(CGDirectDisplayID, String)] {
+        let ids = onlineIDs().sorted()
+        let base: [(CGDirectDisplayID, String)] = ids.map { id in
+            (id, CGDisplayIsBuiltin(id) != 0 ? "builtin" :
+                "\(CGDisplayVendorNumber(id))-\(CGDisplayModelNumber(id))-\(CGDisplaySerialNumber(id))")
+        }
+        var counts: [String: Int] = [:]
+        for (_, k) in base { counts[k, default: 0] += 1 }
+        var seen: [String: Int] = [:]
+        return base.map { (id, k0) in
+            var k = k0
+            if counts[k0, default: 0] > 1 {
+                if let u = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue(),
+                   let str = CFUUIDCreateString(nil, u) as String? {
+                    k += "-" + str
+                } else {
+                    let c = seen[k0, default: 0]; seen[k0] = c + 1
+                    if c > 0 { k += "-\(c)" }
+                }
+            }
+            return (id, k)
+        }
+    }
+
+    static func currentKeys() -> [String] { keys().map(\.1).sorted() }
+
+    static func modes(for id: CGDirectDisplayID) -> [DisplayMode] {
+        let opts = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
+        let all = (CGDisplayCopyAllDisplayModes(id, opts) as? [CGDisplayMode]) ?? []
+        let set = Set(all.filter { $0.isUsableForDesktopGUI() }
+            .map { DisplayMode(width: $0.width, height: $0.height, refresh: $0.refreshRate) })
+        return set.sorted { ($0.width, $0.refresh) > ($1.width, $1.refresh) }
+    }
+
+    static func captureCurrent() -> [DisplayConfig] {
+        let pairs = keys()
+        let mainID = CGMainDisplayID()
+        var keyByID: [CGDirectDisplayID: String] = [:]
+        for (i, k) in pairs { keyByID[i] = k }
+        return pairs.map { (id, key) in
+            let b = CGDisplayBounds(id)
+            let mode = CGDisplayCopyDisplayMode(id)
+            let mirror = CGDisplayMirrorsDisplay(id)
+            return DisplayConfig(key: key, name: name(for: id), x: Int(b.origin.x), y: Int(b.origin.y),
+                                 width: Int(b.width), height: Int(b.height),
+                                 refresh: mode?.refreshRate ?? 60, isMain: id == mainID,
+                                 mirrorOf: mirror == kCGNullDirectDisplay ? nil : keyByID[mirror])
+        }
+    }
+
+    @discardableResult
+    static func apply(_ profile: Profile) -> Bool {
+        guard let first = profile.displays.first else { return false }
+        var idByKey: [String: CGDirectDisplayID] = [:]
+        for (id, k) in keys() { idByKey[k] = id }
+        var cfg: CGDisplayConfigRef?
+        guard CGBeginDisplayConfiguration(&cfg), let c = cfg else { return false }
+        let main = profile.displays.first(where: \.isMain) ?? first
+        for d in profile.displays {
+            guard let id = idByKey[d.key] else { continue }
+            if let m = (CGDisplayCopyAllDisplayModes(id, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary)
+                        as? [CGDisplayMode])?.first(where: {
+                $0.width == d.width && $0.height == d.height && abs($0.refreshRate - d.refresh) < 1 && $0.isUsableForDesktopGUI() }) {
+                CGConfigureDisplayWithDisplayMode(c, id, m, nil)
+            }
+            // Main display must sit at (0,0): translate everything relative to it.
+            CGConfigureDisplayOrigin(c, id, Int32(d.x - main.x), Int32(d.y - main.y))
+            if let mk = d.mirrorOf, let mid = idByKey[mk] {
+                CGConfigureDisplayMirrorOfDisplay(c, id, mid)
+            } else {
+                CGConfigureDisplayMirrorOfDisplay(c, id, kCGNullDirectDisplay)
+            }
+        }
+        let err = CGCompleteDisplayConfiguration(c, .permanently)
+        if err != .success { return false }  // config ref is invalid after Complete; do not cancel
+        return true
+    }
+}
