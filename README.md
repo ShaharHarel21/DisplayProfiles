@@ -43,7 +43,7 @@ hand in System Settings. DisplayProfiles remembers each desk, so the screen on y
 | | |
 |---|---|
 | **Profiles per desk** | Save the current layout as Office, Home, Travel, and keep several for the same displays. |
-| **Applies on its own** | About 2 seconds after the same displays connect, the matching profile is applied. Turn **Apply automatically** off to switch only from the menu. |
+| **Applies on its own** | About 2 seconds after the same displays connect, the matching profile is applied. You can also pick a profile from the menu at any time. |
 | **Everything a layout holds** | Each display's position, resolution (HiDPI kept), refresh rate, which display is main, and mirroring. |
 | **An editor like System Settings** | Drag displays: they never overlap, always touch another, and edges line up when close. |
 | **Exact placement** | Type X and Y, use the 1 pt steppers, or nudge with the arrow keys along the shared edge. |

@@ -61,7 +61,7 @@ final class AppController: ObservableObject {
     func canApply(_ p: Profile) -> Bool { p.matchKeys == DisplayManager.currentKeys() }
 
     func autoMatch() {
-        guard store.autoApply, editorsOpen == 0 else { return }
+        guard editorsOpen == 0 else { return }
         if let p = matching() {
             let sig = p.id.uuidString + "|" + connected.joined(separator: ",")
             if currentMatches(p) { store.lastApplied = p.name; attempted = nil; return }

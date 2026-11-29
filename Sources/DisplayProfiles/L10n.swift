@@ -24,7 +24,6 @@ enum L {
         "No profile matches this setup": "אין פרופיל שמתאים לסידור הזה",
         "Save current layout as profile…": "שמור סידור נוכחי כפרופיל…",
         "Edit profiles…": "ערוך פרופילים…",
-        "Apply automatically": "החלה אוטומטית",
         "Launch at login": "הפעל בכניסה למערכת",
         "Quit": "יציאה",
         "Profile name": "שם הפרופיל",

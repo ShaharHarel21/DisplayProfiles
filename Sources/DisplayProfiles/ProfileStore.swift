@@ -2,7 +2,6 @@ import Foundation
 
 final class ProfileStore: ObservableObject {
     @Published var profiles: [Profile] = [] { didSet { save() } }
-    @Published var autoApply = true { didSet { UserDefaults.standard.set(autoApply, forKey: "autoApply") } }
     @Published var lastApplied: String?
 
     private var preservationRequired = false
@@ -15,9 +14,6 @@ final class ProfileStore: ObservableObject {
     }()
 
     init() {
-        if UserDefaults.standard.object(forKey: "autoApply") != nil {
-            autoApply = UserDefaults.standard.bool(forKey: "autoApply")
-        }
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         do {
             let d = try Data(contentsOf: url)

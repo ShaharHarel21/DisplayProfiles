@@ -46,7 +46,6 @@ struct DisplayProfilesApp: App {
             Button { Windows.promptSave() } label: { Label(L.t("Save current layout as profile…"), systemImage: "plus.rectangle.on.rectangle") }.keyboardShortcut("s")
             Button { Windows.openManager() } label: { Label(L.t("Edit profiles…"), systemImage: "slider.horizontal.3") }.keyboardShortcut("e")
             Divider()
-            Toggle(L.t("Apply automatically"), isOn: Binding(get: { app.store.autoApply }, set: { app.store.autoApply = $0 }))
             Toggle(L.t("Launch at login"), isOn: Binding(get: { app.launchAtLogin }, set: { app.setLaunchAtLogin($0) }))
             Divider()
             Button(L.t("Check for updates…")) { Updater.check() }
