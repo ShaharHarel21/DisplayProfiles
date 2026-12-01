@@ -195,7 +195,8 @@ enum DisplayManager {
         // rotate first: the modes and positions below are those of the rotated screens
         var rotated = true
         for (id, k) in keys() {
-            if let d = profile.displays.first(where: { $0.key == k }), !setRotation(id, degrees: d.degrees) { rotated = false }
+            // a profile saved before rotation was recorded leaves the screen's orientation alone
+            if let r = profile.displays.first(where: { $0.key == k })?.rotation, !setRotation(id, degrees: r) { rotated = false }
         }
         var idByKey: [String: CGDirectDisplayID] = [:]
         for (id, k) in keys() { idByKey[k] = id }

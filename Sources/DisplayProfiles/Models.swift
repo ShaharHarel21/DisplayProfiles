@@ -13,7 +13,7 @@ struct DisplayConfig: Codable, Identifiable, Equatable {
     var mirrorOf: String?    // key of the display this one mirrors
     var pixelWidth: Int? = nil   // backing pixels: tells a HiDPI mode from a low-res one of the same size
     var pixelHeight: Int? = nil
-    var rotation: Int? = nil     // degrees (0, 90, 180, 270); nil in profiles saved before rotation existed = 0
+    var rotation: Int? = nil     // degrees (0, 90, 180, 270); nil in profiles saved before rotation existed: left as it is
     var id: String { key }
     /// width and height are the screen as it sits on the desk (after rotation); a sideways display has the mode's size swapped.
     var degrees: Int { rotation ?? 0 }
