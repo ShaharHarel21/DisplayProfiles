@@ -70,7 +70,8 @@ enum DisplayManager {
     /// The mode for a saved display: same size in points and refresh rate; the saved pixel size when
     /// the profile has one, else the sharpest (HiDPI) of the matches.
     static func pickMode(_ modes: [CGDisplayMode], for d: DisplayConfig) -> CGDisplayMode? {
-        let fit = modes.filter { $0.width == d.width && $0.height == d.height &&
+        let (mw, mh) = d.isSideways ? (d.height, d.width) : (d.width, d.height)   // modes are listed unrotated
+        let fit = modes.filter { $0.width == mw && $0.height == mh &&
                                  abs($0.refreshRate - d.refresh) < 1 && $0.isUsableForDesktopGUI() }
         if let pw = d.pixelWidth, let m = fit.first(where: { $0.pixelWidth == pw && $0.pixelHeight == d.pixelHeight }) { return m }
         return fit.max { $0.pixelWidth < $1.pixelWidth }
@@ -96,7 +97,8 @@ enum DisplayManager {
                                  width: Int(b.width), height: Int(b.height),
                                  refresh: mode?.refreshRate ?? 60, isMain: id == mainID,
                                  mirrorOf: mirror == kCGNullDirectDisplay ? nil : keyByID[mirror],
-                                 pixelWidth: mode?.pixelWidth, pixelHeight: mode?.pixelHeight)
+                                 pixelWidth: mode?.pixelWidth, pixelHeight: mode?.pixelHeight,
+                                 rotation: Int(CGDisplayRotation(id)))
         }
     }
 
@@ -116,9 +118,40 @@ enum DisplayManager {
         return CGCompleteDisplayConfiguration(c, .forSession) == .success
     }
 
+    /// Turns a display to 0, 90, 180 or 270 degrees through the framebuffer transform. True when the display
+    /// already has that rotation or the request was accepted. Fails where macOS refuses it (some Apple silicon
+    /// setups): then the display stays as it was.
+    @discardableResult
+    static func setRotation(_ id: CGDirectDisplayID, degrees: Int) -> Bool {
+        if Int(CGDisplayRotation(id)) == degrees { return true }
+        let code: UInt32
+        switch degrees {
+        case 0: code = 0x0
+        case 90: code = 0x10
+        case 180: code = 0x20
+        case 270: code = 0x30
+        default: return false
+        }
+        let service = CGDisplayIOServicePort(id)
+        guard service != 0 else { return false }
+        let kIOFBSetTransform: UInt32 = 0x0000_0400
+        guard IOServiceRequestProbe(service, kIOFBSetTransform | (code << 16)) == KERN_SUCCESS else { return false }
+        // the new orientation takes a moment to show up
+        for _ in 0..<20 {
+            if Int(CGDisplayRotation(id)) == degrees { return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return false
+    }
+
     @discardableResult
     static func apply(_ profile: Profile) -> Bool {
         guard let first = profile.displays.first else { return false }
+        // rotate first: the modes and positions below are those of the rotated screens
+        var rotated = true
+        for (id, k) in keys() {
+            if let d = profile.displays.first(where: { $0.key == k }), !setRotation(id, degrees: d.degrees) { rotated = false }
+        }
         var idByKey: [String: CGDirectDisplayID] = [:]
         for (id, k) in keys() { idByKey[k] = id }
         var cfg: CGDisplayConfigRef?
@@ -139,6 +172,6 @@ enum DisplayManager {
         }
         let err = CGCompleteDisplayConfiguration(c, .permanently)
         if err != .success { return false }  // config ref is invalid after Complete; do not cancel
-        return true
+        return rotated
     }
 }

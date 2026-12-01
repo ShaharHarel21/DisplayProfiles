@@ -159,6 +159,21 @@ struct EditorView: View {
         profile.displays[i].x = p.x; profile.displays[i].y = p.y
     }
 
+    /// Turns display `i` to `degrees`. A quarter turn swaps its width and height around its centre, then it
+    /// moves to the nearest free spot if it now overlaps a neighbour.
+    func rotate(_ i: Int, to degrees: Int) {
+        let was = profile.displays[i]
+        guard degrees != was.degrees else { return }
+        profile.displays[i].rotation = degrees
+        if profile.displays[i].isSideways != was.isSideways {
+            let d = profile.displays[i]
+            profile.displays[i].width = was.height; profile.displays[i].height = was.width
+            profile.displays[i].x = d.x + (was.width - was.height) / 2
+            profile.displays[i].y = d.y + (was.height - was.width) / 2
+            reattach(i)
+        }
+    }
+
     /// Moves the selected display by (`dx`, `dy`) points (up to `steps` of them, stopping at a block) if it stays touching and overlaps nothing; else a beep.
     func nudgeSelected(_ dx: Int, _ dy: Int, steps: Int = 1) {
         guard let k = selected else { return }
@@ -187,7 +202,9 @@ struct EditorView: View {
         let d = profile.displays[i]
         let id = DisplayManager.keys().first(where: { $0.1 == d.key })?.0
         let modes = id.map { DisplayManager.modes(for: $0) } ?? []
-        let cur = DisplayMode(width: d.width, height: d.height, refresh: d.refresh)
+        // modes are listed unrotated; a sideways display shows its size swapped back
+        let cur = d.isSideways ? DisplayMode(width: d.height, height: d.width, refresh: d.refresh)
+                               : DisplayMode(width: d.width, height: d.height, refresh: d.refresh)
         return VStack(alignment: .leading) {
             Text(d.name).font(.headline)
             if d.mirrorOf == nil {
@@ -208,13 +225,19 @@ struct EditorView: View {
                 if on { for j in profile.displays.indices { profile.displays[j].isMain = (j == i) } } }))
             if !modes.isEmpty {
                 Picker(L.t("Resolution"), selection: Binding(get: { cur }, set: {
-                    profile.displays[i].width = $0.width; profile.displays[i].height = $0.height; profile.displays[i].refresh = $0.refresh
+                    let sideways = profile.displays[i].isSideways
+                    profile.displays[i].width = sideways ? $0.height : $0.width
+                    profile.displays[i].height = sideways ? $0.width : $0.height
+                    profile.displays[i].refresh = $0.refresh
                     reattach(i)
                 })) {
                     ForEach(modes) { Text($0.label).tag($0) }
                     if !modes.contains(cur) { Text(cur.label).tag(cur) }
                 }
             } else { Text(L.t("Display not connected – can't change resolution")).font(.caption).foregroundStyle(.secondary) }
+            Picker(L.t("Rotation"), selection: Binding(get: { profile.displays[i].degrees }, set: { rotate(i, to: $0) })) {
+                ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
+            }
             Picker(L.t("Mirror of"), selection: Binding(get: { profile.displays[i].mirrorOf ?? "" }, set: {
                 profile.displays[i].mirrorOf = $0.isEmpty ? nil : $0 })) {
                 Text(L.t("None")).tag("")

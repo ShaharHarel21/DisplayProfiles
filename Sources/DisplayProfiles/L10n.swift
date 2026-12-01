@@ -49,6 +49,7 @@ enum L {
         "Main display": "מסך ראשי",
         "Resolution": "רזולוציה",
         "Mirror of": "שיקוף של",
+        "Rotation": "סיבוב",
         "None": "ללא",
         "Display not connected – can't change resolution": "המסך לא מחובר – אי אפשר לשנות רזולוציה",
         "Delete": "מחק",
