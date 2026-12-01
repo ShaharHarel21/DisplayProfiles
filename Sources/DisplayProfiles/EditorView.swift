@@ -128,7 +128,7 @@ struct EditorView: View {
         return RoundedRectangle(cornerRadius: 4)
             .fill(selected == d.key ? Color.accentColor.opacity(0.35) : Color.blue.opacity(0.2))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(d.isMain ? Color.orange : Color.accentColor, lineWidth: d.isMain ? 3 : 1))
-            .overlay(Text(d.name + (d.isMain ? " ★" : "")).foregroundStyle(.primary).font(.caption).multilineTextAlignment(.center).padding(2))
+            .overlay(Text(d.name + (d.isMain ? " ★" : "") + (d.degrees != 0 ? " \u{21BB}\(d.degrees)°" : "")).foregroundStyle(.primary).font(.caption).multilineTextAlignment(.center).padding(2))
             .frame(width: w, height: h)
             .offset(x: x, y: y)
             .gesture(DragGesture()
