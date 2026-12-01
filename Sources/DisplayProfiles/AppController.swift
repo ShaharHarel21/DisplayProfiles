@@ -95,16 +95,21 @@ final class AppController: ObservableObject {
         return p.displays.allSatisfy { d in
             guard let c = cur.first(where: { $0.key == d.key }) else { return false }
             return c.x - m.x == d.x - pm.x && c.y - m.y == d.y - pm.y &&
-                   c.width == d.width && c.height == d.height && c.mirrorOf == d.mirrorOf &&
+                   c.width == d.width && c.height == d.height && c.mirrorOf == d.mirrorOf && (d.rotation == nil || c.degrees == d.degrees) &&
                    abs(c.refresh - d.refresh) < 1 && (d.pixelWidth == nil || c.pixelWidth == d.pixelWidth)
         }
     }
 
     func apply(_ p: Profile) {
         guard canApply(p) else { return }
-        let ok = DisplayManager.apply(p)
-        if ok { store.lastApplied = p.name; notify(L.t("Profile applied"), p.name) }
-        else { notify(L.t("Failed to apply profile"), p.name) }
+        let r = DisplayManager.apply(p)
+        guard r.configured else { notify(L.t("Failed to apply profile"), p.name); return }
+        // the layout is in place: this profile is the one in use even if a rotation was refused, and the
+        // reconfiguration that follows must not try it again or switch back to the previous profile
+        store.lastApplied = p.name
+        attempted = p.id.uuidString + "|" + DisplayManager.currentKeys().joined(separator: ",")
+        if r.rotated { notify(L.t("Profile applied"), p.name) }
+        else { notify(L.t("Profile applied, but a screen couldn't be rotated"), p.name) }
     }
 
     /// Saves the current layout under `name`: a profile of that name is updated, any other name is added.

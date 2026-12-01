@@ -44,7 +44,7 @@ hand in System Settings. DisplayProfiles remembers each desk, so the screen on y
 |---|---|
 | **Profiles per desk** | Save the current layout as Office, Home, Travel, and keep several for the same displays. |
 | **Applies on its own** | About 2 seconds after the same displays connect, the matching profile is applied. You can also pick a profile from the menu at any time. |
-| **Everything a layout holds** | Each display's position, resolution (HiDPI kept), refresh rate, which display is main, and mirroring. |
+| **Everything a layout holds** | Each display's position, resolution (HiDPI kept), refresh rate, rotation, which display is main, and mirroring. |
 | **An editor like System Settings** | Drag displays: they never overlap, always touch another, and edges line up when close. |
 | **Exact placement** | Type X and Y, use the 1 pt steppers, or nudge with the arrow keys along the shared edge. |
 | **Guide lines on the real screens** | One green line through the middle display and its neighbours, live while you edit, until it runs straight across every bezel. |
@@ -128,7 +128,10 @@ Profiles window:
 - **Check for updates…** in the menu asks GitHub for the latest release and offers the download when it is newer.
 - Profiles live in `~/Library/Application Support/DisplayProfiles/profiles.json`.
 - To override the language: `defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`), then restart the app.
-- Not supported: rotation (macOS has no public API for it), a system-wide or custom shortcut per profile, brightness control.
+- Rotation (0°, 90°, 180°, 270°) goes through private macOS frameworks, as macOS has no public call for it. If a
+  Mac refuses it, the profile still applies everything else and the notification says a screen couldn't be
+  rotated. The guide lines don't turn screens, so they are off while a rotation in the editor isn't applied yet.
+- Not supported: a system-wide or custom shortcut per profile, brightness control.
 
 ## Build from source
 

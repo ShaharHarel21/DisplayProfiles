@@ -49,6 +49,7 @@ enum L {
         "Main display": "מסך ראשי",
         "Resolution": "רזולוציה",
         "Mirror of": "שיקוף של",
+        "Rotation": "סיבוב",
         "None": "ללא",
         "Display not connected – can't change resolution": "המסך לא מחובר – אי אפשר לשנות רזולוציה",
         "Delete": "מחק",
@@ -64,6 +65,7 @@ enum L {
         "OK": "אישור",
         "Profile applied": "פרופיל הופעל",
         "Failed to apply profile": "הפעלת הפרופיל נכשלה",
+        "Profile applied, but a screen couldn't be rotated": "הפרופיל הופעל, אבל לא הצלחנו לסובב מסך",
         "No matching profile": "אין פרופיל מתאים",
         "Connected displays: %d. Save the current layout as a profile.": "מסכים מחוברים: %d. שמור את הסידור הנוכחי כפרופיל.",
     ]
