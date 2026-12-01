@@ -208,8 +208,12 @@ enum DisplayManager {
             let serial = number("DisplaySerialNumber"), cgSerial = CGDisplaySerialNumber(id)
             if serial != 0, cgSerial != 0, serial != cgSerial { continue }
             var parent: io_registry_entry_t = 0
-            guard IORegistryEntryGetParentEntry(connect, kIOServicePlane, &parent) == KERN_SUCCESS else { continue }
-            if found != 0 {   // a second match: can't tell which framebuffer is this display's
+            // a match without a framebuffer, or a second match: can't tell which one is this display's
+            guard IORegistryEntryGetParentEntry(connect, kIOServicePlane, &parent) == KERN_SUCCESS else {
+                if found != 0 { IOObjectRelease(found) }
+                return 0
+            }
+            if found != 0 {
                 IOObjectRelease(parent); IOObjectRelease(found)
                 return 0
             }
