@@ -92,7 +92,20 @@ enum Icon {
 
 enum Windows {
     static var held: [NSWindow] = []
+    /// True when two or more displays are connected. Otherwise explains in a dialog that a profile needs more than one.
+    static func requireSeveralDisplays() -> Bool {
+        if AppController.shared.canSaveLayout { return true }
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.alertStyle = .informational
+        a.messageText = L.t("More than one display is needed")
+        a.informativeText = L.t("Connect another display to save a profile. A profile stores how two or more displays are arranged.")
+        a.addButton(withTitle: L.t("OK"))
+        a.runModal()
+        return false
+    }
     static func promptSave() {
+        guard requireSeveralDisplays() else { return }
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert(); a.messageText = L.t("Profile name")
         let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24)); f.stringValue = L.t("Office")
@@ -141,7 +154,7 @@ struct ManagerView: View {
             .frame(minWidth: 200)
             .safeAreaInset(edge: .bottom) {
                 HStack {
-                    Button { sel = app.newProfile() } label: { Label(L.t("New profile"), systemImage: "plus") }
+                    Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
                         .keyboardShortcut("n")
                         .help(L.t("Adds a profile from the current layout") + " \u{2066}(⌘N)\u{2069}")
                     Spacer()
@@ -164,7 +177,7 @@ struct ManagerView: View {
                     Text(L.t("Select a profile")).font(.headline)
                     Text(L.t("Select a profile to edit its layout, or save the current one from the menu bar."))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Button { sel = app.newProfile() } label: { Label(L.t("New profile"), systemImage: "plus") }
+                    Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
                         .padding(.top, 4)
                 }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
             }

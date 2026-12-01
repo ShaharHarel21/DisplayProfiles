@@ -120,8 +120,13 @@ final class AppController: ObservableObject {
         return p.id
     }
 
+    /// A profile needs at least two connected displays: with one screen there is no arrangement to save.
+    var canSaveLayout: Bool { DisplayManager.currentKeys().count > 1 }
+
     /// A new profile from the current layout, named "New profile", "New profile 2", ...
-    func newProfile() -> UUID {
+    /// Nil (after telling the user why) when only one display is connected.
+    func newProfile() -> UUID? {
+        guard Windows.requireSeveralDisplays() else { return nil }
         let base = L.t("New profile")
         var name = base, n = 2
         while store.profiles.contains(where: { $0.name == name }) { name = "\(base) \(n)"; n += 1 }
