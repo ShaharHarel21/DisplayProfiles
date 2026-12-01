@@ -1,0 +1,68 @@
+# Builds DisplayProfiles.dmg on macOS and publishes it as a GitHub release.
+# - Pull requests: build only, to check the app compiles for Apple silicon and Intel.
+# - Merging a new release-notes/<version>.md into main: build and publish v<version> as the latest release.
+# - Run workflow (Actions tab): build and publish the version you type, using release-notes/<version>.md.
+name: Release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['release-notes/*.md']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 1.7.0 (needs release-notes/<version>.md)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            V="${INPUT_VERSION#v}"
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            V=$(git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- 'release-notes/*.md' | sed 's#release-notes/##; s#\.md$##' | sort -V | tail -1)
+          else
+            V=0.0.0-check
+          fi
+          if [ -z "$V" ]; then echo "No new release notes, nothing to release."; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build the app and DMG
+        if: steps.version.outputs.version != ''
+        run: ./build_app.sh "${{ steps.version.outputs.version }}"
+
+      - name: Check both architectures
+        if: steps.version.outputs.version != ''
+        run: |
+          lipo -info DisplayProfiles.app/Contents/MacOS/DisplayProfiles
+          lipo DisplayProfiles.app/Contents/MacOS/DisplayProfiles -verify_arch arm64 x86_64
+
+      - name: Publish the release
+        if: github.event_name != 'pull_request' && steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          test -f "release-notes/$V.md" || { echo "release-notes/$V.md is missing"; exit 1; }
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V already exists"; exit 1; fi
+          gh release create "v$V" DisplayProfiles.dmg --target "$GITHUB_SHA" \
+            --title "DisplayProfiles $V" --notes-file "release-notes/$V.md" --latest

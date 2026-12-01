@@ -146,6 +146,9 @@ The `.app` bundle is needed for notifications and launch at login. The icon is d
 `swift scripts/make-icon.swift` into `Resources/AppIcon.icns`. The website lives in [`docs/`](docs/), and the logo
 files and their usage guide in [`brand/`](brand/GUIDELINES.md).
 
+To release a version, add its notes as `release-notes/<version>.md` (e.g. `release-notes/1.7.0.md`) and merge to
+main: GitHub Actions builds the universal `DisplayProfiles.dmg` and publishes it as the latest release `v<version>`.
+
 ## License
 
 [MIT](LICENSE) · Screenshots are of the app on macOS. Product names and logos are trademarks of their owners.
