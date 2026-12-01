@@ -65,6 +65,7 @@ enum L {
         "OK": "אישור",
         "Profile applied": "פרופיל הופעל",
         "Failed to apply profile": "הפעלת הפרופיל נכשלה",
+        "Profile applied, but a screen couldn't be rotated": "הפרופיל הופעל, אבל לא הצלחנו לסובב מסך",
         "No matching profile": "אין פרופיל מתאים",
         "Connected displays: %d. Save the current layout as a profile.": "מסכים מחוברים: %d. שמור את הסידור הנוכחי כפרופיל.",
     ]

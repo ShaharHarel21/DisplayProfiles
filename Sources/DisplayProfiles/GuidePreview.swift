@@ -24,6 +24,13 @@ final class GuidePreview {
         p.displays.count > 1 && Set(p.matchKeys) == Set(DisplayManager.currentKeys())
     }
 
+    /// True when every display of `p` has the rotation it has now. The guide moves screens but does not turn
+    /// them, so it is only shown for a layout whose rotations are already in place.
+    static func rotationsMatch(_ p: Profile) -> Bool {
+        let live = Dictionary(DisplayManager.keys().map { ($0.1, DisplayManager.rotation(of: $0.0)) }, uniquingKeysWith: { a, _ in a })
+        return p.displays.allSatisfy { d in live[d.key].map { $0 == d.degrees } ?? true }
+    }
+
     static var isOn: Bool { current != nil }
 
     static func start(_ p: Profile, selected: String?) {

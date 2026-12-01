@@ -49,7 +49,7 @@ struct EditorView: View {
                 })) { Label(L.t("Guide lines"), systemImage: "ruler") }
                     .toggleStyle(.button)
                     .keyboardShortcut("g")
-                    .disabled(!guidesOn && !GuidePreview.canShow(profile))
+                    .disabled(!guidesOn && !(GuidePreview.canShow(profile) && GuidePreview.rotationsMatch(profile)))
                     .help(L.t("Shows this layout on your screens with a guide line through the middle display and every display next to it. Changes here move the screens at once: Save keeps them, turning the line off puts the screens back.") + " \u{2066}(⌘G)\u{2069}")
                 Spacer()
                 Button(L.t("Save")) { save() }
@@ -164,6 +164,8 @@ struct EditorView: View {
     func rotate(_ i: Int, to degrees: Int) {
         let was = profile.displays[i]
         guard degrees != was.degrees else { return }
+        // the guide can't show a rotation that isn't on the screens yet: turn it off (unsaved moves go back)
+        if guidesOn { GuidePreview.stop(); guidesOn = false }
         profile.displays[i].rotation = degrees
         if profile.displays[i].isSideways != was.isSideways {
             let d = profile.displays[i]

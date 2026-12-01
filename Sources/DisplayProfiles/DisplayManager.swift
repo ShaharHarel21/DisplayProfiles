@@ -185,9 +185,13 @@ enum DisplayManager {
         return IOServiceRequestProbe(service, kIOFBSetTransform | (code << 16)) == KERN_SUCCESS
     }
 
+    /// What `apply` got done: the layout (modes, positions, mirroring) and the rotations are separate, as
+    /// macOS can refuse a rotation while it takes the rest.
+    struct ApplyResult { var configured: Bool; var rotated: Bool }
+
     @discardableResult
-    static func apply(_ profile: Profile) -> Bool {
-        guard let first = profile.displays.first else { return false }
+    static func apply(_ profile: Profile) -> ApplyResult {
+        guard let first = profile.displays.first else { return ApplyResult(configured: false, rotated: false) }
         // rotate first: the modes and positions below are those of the rotated screens
         var rotated = true
         for (id, k) in keys() {
@@ -196,7 +200,7 @@ enum DisplayManager {
         var idByKey: [String: CGDirectDisplayID] = [:]
         for (id, k) in keys() { idByKey[k] = id }
         var cfg: CGDisplayConfigRef?
-        guard CGBeginDisplayConfiguration(&cfg) == .success, let c = cfg else { return false }
+        guard CGBeginDisplayConfiguration(&cfg) == .success, let c = cfg else { return ApplyResult(configured: false, rotated: rotated) }
         let main = profile.displays.first(where: \.isMain) ?? first
         for d in profile.displays {
             guard let id = idByKey[d.key] else { continue }
@@ -212,7 +216,7 @@ enum DisplayManager {
             }
         }
         let err = CGCompleteDisplayConfiguration(c, .permanently)
-        if err != .success { return false }  // config ref is invalid after Complete; do not cancel
-        return rotated
+        // config ref is invalid after Complete; do not cancel
+        return ApplyResult(configured: err == .success, rotated: rotated)
     }
 }

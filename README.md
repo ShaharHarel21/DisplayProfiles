@@ -129,7 +129,8 @@ Profiles window:
 - Profiles live in `~/Library/Application Support/DisplayProfiles/profiles.json`.
 - To override the language: `defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`), then restart the app.
 - Rotation (0°, 90°, 180°, 270°) goes through private macOS frameworks, as macOS has no public call for it. If a
-  Mac refuses it, the profile still applies everything else and the notification says it failed.
+  Mac refuses it, the profile still applies everything else and the notification says a screen couldn't be
+  rotated. The guide lines don't turn screens, so they are off while a rotation in the editor isn't applied yet.
 - Not supported: a system-wide or custom shortcut per profile, brightness control.
 
 ## Build from source

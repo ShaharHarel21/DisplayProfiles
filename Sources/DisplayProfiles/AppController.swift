@@ -102,9 +102,14 @@ final class AppController: ObservableObject {
 
     func apply(_ p: Profile) {
         guard canApply(p) else { return }
-        let ok = DisplayManager.apply(p)
-        if ok { store.lastApplied = p.name; notify(L.t("Profile applied"), p.name) }
-        else { notify(L.t("Failed to apply profile"), p.name) }
+        let r = DisplayManager.apply(p)
+        guard r.configured else { notify(L.t("Failed to apply profile"), p.name); return }
+        // the layout is in place: this profile is the one in use even if a rotation was refused, and the
+        // reconfiguration that follows must not try it again or switch back to the previous profile
+        store.lastApplied = p.name
+        attempted = p.id.uuidString + "|" + DisplayManager.currentKeys().joined(separator: ",")
+        if r.rotated { notify(L.t("Profile applied"), p.name) }
+        else { notify(L.t("Profile applied, but a screen couldn't be rotated"), p.name) }
     }
 
     /// Saves the current layout under `name`: a profile of that name is updated, any other name is added.
