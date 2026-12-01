@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Pick the version
         id: version
@@ -44,11 +45,16 @@ jobs:
             V=0.0.0-check
           fi
           if [ -z "$V" ]; then echo "No new release notes, nothing to release."; fi
+          if [ -n "$V" ] && ! printf '%s' "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-check)?$'; then
+            echo "Not a version: $V"; exit 1
+          fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - name: Build the app and DMG
         if: steps.version.outputs.version != ''
-        run: ./build_app.sh "${{ steps.version.outputs.version }}"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./build_app.sh "$VERSION"
 
       - name: Check both architectures
         if: steps.version.outputs.version != ''
@@ -63,6 +69,11 @@ jobs:
           V: ${{ steps.version.outputs.version }}
         run: |
           test -f "release-notes/$V.md" || { echo "release-notes/$V.md is missing"; exit 1; }
-          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V already exists"; exit 1; fi
-          gh release create "v$V" DisplayProfiles.dmg --target "$GITHUB_SHA" \
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$V already exists"; exit 1; fi
+          # an existing tag must be the commit just built, else the DMG would sit on other sources
+          TAG_SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$V" --jq .sha 2>/dev/null || true)
+          if [ -n "$TAG_SHA" ] && [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "Tag v$V points to $TAG_SHA, not $GITHUB_SHA"; exit 1
+          fi
+          gh release create "v$V" DisplayProfiles.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "DisplayProfiles $V" --notes-file "release-notes/$V.md" --latest

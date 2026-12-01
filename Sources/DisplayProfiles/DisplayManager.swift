@@ -189,13 +189,15 @@ enum DisplayManager {
 
     /// The display's IOFramebuffer service (what `CGDisplayIOServicePort` used to return, before macOS made it
     /// unavailable): the parent of the `IODisplayConnect` whose vendor, model and serial match. 0 when there is
-    /// none, as on Apple silicon. The caller releases it.
+    /// none, as on Apple silicon, or when two connected displays match alike (same model, no serial), so a
+    /// rotation never lands on the wrong screen. The caller releases it.
     private static func framebuffer(of id: CGDirectDisplayID) -> io_service_t {
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IODisplayConnect"), &iterator) == KERN_SUCCESS
         else { return 0 }
         defer { IOObjectRelease(iterator) }
         let kIODisplayOnlyPreferredName: IOOptionBits = 0x0000_0200
+        var found: io_registry_entry_t = 0
         while case let connect = IOIteratorNext(iterator), connect != 0 {
             defer { IOObjectRelease(connect) }
             guard let info = IODisplayCreateInfoDictionary(connect, kIODisplayOnlyPreferredName)?
@@ -207,9 +209,13 @@ enum DisplayManager {
             if serial != 0, cgSerial != 0, serial != cgSerial { continue }
             var parent: io_registry_entry_t = 0
             guard IORegistryEntryGetParentEntry(connect, kIOServicePlane, &parent) == KERN_SUCCESS else { continue }
-            return parent
+            if found != 0 {   // a second match: can't tell which framebuffer is this display's
+                IOObjectRelease(parent); IOObjectRelease(found)
+                return 0
+            }
+            found = parent
         }
-        return 0
+        return found
     }
 
     /// What `apply` got done: the layout (modes, positions, mirroring) and the rotations are separate, as
