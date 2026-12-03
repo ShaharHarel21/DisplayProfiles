@@ -26,7 +26,7 @@ struct DisplayProfilesApp: App {
                 ForEach(Array(app.store.profiles.enumerated()), id: \.element.id) { i, p in
                     // a profile for other displays (another desk, or the lid open while it is closed) is greyed out
                     let b = Button {
-                        app.apply(p)
+                        app.apply(p, manual: true)
                     } label: {
                         if p.id == match?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
                     }
@@ -51,6 +51,7 @@ struct DisplayProfilesApp: App {
             Button { Windows.openManager() } label: { Label(L.t("Edit profiles…"), systemImage: "slider.horizontal.3") }.keyboardShortcut("e")
             Divider()
             Toggle(L.t("Launch at login"), isOn: Binding(get: { app.launchAtLogin }, set: { app.setLaunchAtLogin($0) }))
+            Toggle(L.t("Ask to keep new layouts"), isOn: Binding(get: { app.askToKeep }, set: { app.setAskToKeep($0) }))
             Divider()
             Button(L.t("Check for updates…")) { Updater.check() }
             Button(L.t("Quit")) { NSApp.terminate(nil) }.keyboardShortcut("q")
