@@ -68,7 +68,7 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 1. Connect your displays and arrange them in **System Settings → Displays**.
 2. Menu bar icon → **Save current layout as profile…**, and name it after the desk.
    A profile needs two or more connected displays: with only the MacBook's own screen (or the lid closed on a
-   single monitor), saving and **New profile** show a message instead.
+   single monitor), saving and **New profile** are greyed out with "Connect a second display to save".
 3. Next time those displays connect, the profile applies by itself. Or pick it under **Profiles** in the menu.
    Only profiles for the displays connected now can be picked; the rest are greyed out. With the MacBook lid
    closed the built-in display counts as disconnected, so profiles saved with the lid open are greyed out until
