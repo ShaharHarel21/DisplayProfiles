@@ -37,7 +37,7 @@ struct EditorView: View {
                 detail(i)
             } else { Text(L.t("Select a display to edit")).foregroundStyle(.secondary) }
             HStack {
-                Button { commitEdits { app.apply(profile); if guidesOn { GuidePreview.saved() } } } label: {
+                Button { commitEdits { app.apply(profile, manual: true); if guidesOn { GuidePreview.saved() } } } label: {
                     Label(L.t("Apply changes"), systemImage: "play.fill")
                 }
                 .keyboardShortcut(.return, modifiers: .command)
@@ -91,7 +91,7 @@ struct EditorView: View {
     func saveNow() {
         if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }
         // and apply it, when its displays are the ones connected; another desk's profile is only saved
-        if GuidePreview.canShow(profile) { app.apply(profile) }
+        if GuidePreview.canShow(profile) { app.apply(profile, manual: true) }
         if guidesOn { GuidePreview.saved() }
     }
 

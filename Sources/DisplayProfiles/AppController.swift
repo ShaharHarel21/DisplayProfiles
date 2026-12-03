@@ -10,6 +10,8 @@ final class AppController: ObservableObject {
     let store = ProfileStore()
     @Published var connected: [String] = DisplayManager.currentKeys()
     @Published var launchAtLogin = (SMAppService.mainApp.status == .enabled)
+    /// "Ask to keep new layouts": after a manual apply, offer 15 seconds to revert (default on).
+    @Published var askToKeep = KeepRevert.enabled
     private var debounce: DispatchWorkItem?
     private var attempted: String?   // "profileID|connected keys" already tried; prevents re-apply loops
     private var storeSub: AnyCancellable?
@@ -100,8 +102,13 @@ final class AppController: ObservableObject {
         }
     }
 
-    func apply(_ p: Profile) {
+    /// `manual` is an apply the user asked for (menu, profiles window): it is followed by "Keep this layout?".
+    /// The plug-in auto-apply (`autoMatch`) leaves it false and never asks.
+    func apply(_ p: Profile, manual: Bool = false) {
         guard canApply(p) else { return }
+        // what to go back to: the layout and the active profile as they are right now
+        let before = DisplayManager.captureCurrent(), prevApplied = store.lastApplied
+        let changed = !currentMatches(p)
         let r = DisplayManager.apply(p)
         guard r.configured else { notify(L.t("Failed to apply profile"), p.name); return }
         // the layout is in place: this profile is the one in use even if a rotation was refused, and the
@@ -110,6 +117,33 @@ final class AppController: ObservableObject {
         attempted = p.id.uuidString + "|" + DisplayManager.currentKeys().joined(separator: ",")
         if r.rotated { notify(L.t("Profile applied"), p.name) }
         else { notify(L.t("Profile applied, but a screen couldn't be rotated"), p.name) }
+        if KeepRevert.shouldAsk(manual: manual, enabled: askToKeep, changed: changed) {
+            KeepPrompt.shared.show(profile: p.name) { [weak self] in
+                self?.revert(to: before, lastApplied: prevApplied, from: p.name)
+            }
+        }
+    }
+
+    /// Puts the layout from before an apply back, rotation included (what "Revert" and the timeout do).
+    private func revert(to before: [DisplayConfig], lastApplied: String?, from name: String) {
+        // another display came or went meanwhile: the old layout no longer fits, leave things as they are
+        guard KeepRevert.canRevert(snapshot: before.map(\.key), current: DisplayManager.currentKeys()) else { return }
+        let r = DisplayManager.apply(Profile(name: "previous", displays: before))
+        guard r.configured else {
+            notify(L.t("Couldn't revert to the previous layout"), name); return
+        }
+        store.lastApplied = lastApplied
+        // the reconfiguration this causes must not bring the profile just reverted (or any other) back by auto-apply
+        if let m = matching() { attempted = m.id.uuidString + "|" + DisplayManager.currentKeys().joined(separator: ",") }
+        // rotation can be refused (Apple silicon has no framebuffer to write): same split as apply
+        if r.rotated { notify(L.t("Reverted to previous layout"), name) }
+        else { notify(L.t("Reverted, but a screen couldn't be rotated"), name) }
+    }
+
+    func setAskToKeep(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: KeepRevert.defaultsKey)
+        askToKeep = on
+        if !on { KeepPrompt.shared.keep() }   // turning it off with a prompt up: keep what is there
     }
 
     /// Saves the current layout under `name`: a profile of that name is updated, any other name is added.

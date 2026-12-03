@@ -73,6 +73,13 @@ Requires macOS 13 or later, on Apple silicon or Intel.
    Only profiles for the displays connected now can be picked; the rest are greyed out. With the MacBook lid
    closed the built-in display counts as disconnected, so profiles saved with the lid open are greyed out until
    you open it.
+4. After you apply a profile yourself (from the menu, or **Apply changes** / **Save** in the profiles window), a
+   small **Keep this layout?** panel appears at the top right of the display that has the menu bar, with a
+   15-second countdown. **Keep** (Return) leaves the new layout; **Revert** (Esc), or letting the time run out,
+   puts the previous layout back, rotation included, and says so in a notification. If a display is plugged in
+   or unplugged while the panel is up, it closes without reverting and says "Displays changed, keeping this
+   layout". A profile that applies by itself when displays connect never asks. Turn the panel off with **Ask to
+   keep new layouts** in the menu.
 
 ### Edit a profile
 
