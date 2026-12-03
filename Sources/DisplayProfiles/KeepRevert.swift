@@ -47,7 +47,6 @@ final class KeepPrompt: ObservableObject {
     private var openedKeys: [String] = []
     private var profileName = ""
     private var screenObserver: NSObjectProtocol?
-    private var previousApp: NSRunningApplication?
 
     var isShowing: Bool { panel != nil }
 
@@ -69,11 +68,9 @@ final class KeepPrompt: ObservableObject {
         panel = p
         // after the apply: the menu-bar screen now, not a screen remembered from before the layout changed
         placeOnMenuBarScreen()
-        // Return and Esc must reach the panel even when another app is frontmost
-        let front = NSWorkspace.shared.frontmostApplication
-        previousApp = front?.isEqual(NSRunningApplication.current) == false ? front : nil
-        NSApp.activate(ignoringOtherApps: true)
-        p.makeKeyAndOrderFront(nil)
+        // shown without taking focus: a Return or Esc typed in another app must not answer it. A click on the
+        // panel makes it key (non-activating), and then Return and Esc work; untouched, the countdown reverts.
+        p.orderFrontRegardless()
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)   // .common: keeps counting while a menu is open
         timer = t
@@ -124,14 +121,11 @@ final class KeepPrompt: ObservableObject {
         if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
         panel?.orderOut(nil); panel = nil
         let r = onRevert; onRevert = nil   // taken first: a second answer finds nothing to run
-        let app = previousApp; previousApp = nil
         if revert { r?() }
-        // give the app that was in front before the prompt its focus back
-        app?.activate(options: [.activateIgnoringOtherApps])
     }
 }
 
-/// A borderless panel can't be key by default, and a non-key panel gets no Return or Esc.
+/// A borderless panel can't be key by default; this one becomes key when clicked, so Return and Esc work then.
 private final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
