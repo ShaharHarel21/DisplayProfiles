@@ -128,13 +128,16 @@ final class AppController: ObservableObject {
     private func revert(to before: [DisplayConfig], lastApplied: String?, from name: String) {
         // another display came or went meanwhile: the old layout no longer fits, leave things as they are
         guard KeepRevert.canRevert(snapshot: before.map(\.key), current: DisplayManager.currentKeys()) else { return }
-        guard DisplayManager.apply(Profile(name: "previous", displays: before)).configured else {
+        let r = DisplayManager.apply(Profile(name: "previous", displays: before))
+        guard r.configured else {
             notify(L.t("Couldn't revert to the previous layout"), name); return
         }
         store.lastApplied = lastApplied
         // the reconfiguration this causes must not bring the profile just reverted (or any other) back by auto-apply
         if let m = matching() { attempted = m.id.uuidString + "|" + DisplayManager.currentKeys().joined(separator: ",") }
-        notify(L.t("Reverted to previous layout"), name)
+        // rotation can be refused (Apple silicon has no framebuffer to write): same split as apply
+        if r.rotated { notify(L.t("Reverted to previous layout"), name) }
+        else { notify(L.t("Reverted, but a screen couldn't be rotated"), name) }
     }
 
     func setAskToKeep(_ on: Bool) {

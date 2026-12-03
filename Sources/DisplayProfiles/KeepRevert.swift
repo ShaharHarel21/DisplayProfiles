@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import CoreGraphics
 
 /// The decisions behind "Keep this layout?", apart from any window so they can be tested.
 enum KeepRevert {
@@ -15,6 +16,12 @@ enum KeepRevert {
     /// The old layout can only be put back on the same displays: if one was plugged or unplugged meanwhile,
     /// applying it would skip that display and half-apply the rest.
     static func canRevert(snapshot: [String], current: [String]) -> Bool { snapshot.sorted() == current.sorted() }
+
+    /// True when a display was plugged or unplugged (the key set changed). An apply only moves and rotates
+    /// screens, so it leaves the keys alone and is not treated as a plug-in change.
+    static func keysChanged(from opened: [String], to current: [String]) -> Bool {
+        !canRevert(snapshot: opened, current: current)
+    }
 
     /// The countdown, one tick a second. Returns true on the tick that reaches zero: time to revert.
     struct Countdown: Equatable {
@@ -37,6 +44,10 @@ final class KeepPrompt: ObservableObject {
     private var timer: Timer?
     private var panel: NSPanel?
     private var onRevert: (() -> Void)?
+    private var openedKeys: [String] = []
+    private var profileName = ""
+    private var screenObserver: NSObjectProtocol?
+    private var previousApp: NSRunningApplication?
 
     var isShowing: Bool { panel != nil }
 
@@ -44,6 +55,8 @@ final class KeepPrompt: ObservableObject {
     func show(profile: String, revert: @escaping () -> Void) {
         keep()   // an earlier prompt nobody answered counts as kept
         onRevert = revert
+        profileName = profile
+        openedKeys = DisplayManager.currentKeys()
         countdown = KeepRevert.Countdown(); remaining = countdown.remaining
         let p = KeyablePanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 128),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -53,16 +66,48 @@ final class KeepPrompt: ObservableObject {
         p.contentView = NSHostingView(rootView: KeepPromptView(model: self, profile: profile,
                                                                 keep: { [weak self] in self?.keep() },
                                                                 revert: { [weak self] in self?.revert() }))
-        // top-right of the menu bar's screen, just under the bar: the status item itself can't be anchored to in SwiftUI
-        if let s = NSScreen.screens.first {
-            let f = s.visibleFrame
-            p.setFrameOrigin(NSPoint(x: f.maxX - p.frame.width - 12, y: f.maxY - p.frame.height - 8))
-        }
-        p.makeKeyAndOrderFront(nil)
         panel = p
+        // after the apply: the menu-bar screen now, not a screen remembered from before the layout changed
+        placeOnMenuBarScreen()
+        // Return and Esc must reach the panel even when another app is frontmost
+        let front = NSWorkspace.shared.frontmostApplication
+        previousApp = front?.isEqual(NSRunningApplication.current) == false ? front : nil
+        NSApp.activate(ignoringOtherApps: true)
+        p.makeKeyAndOrderFront(nil)
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)   // .common: keeps counting while a menu is open
         timer = t
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.screensChanged()
+        }
+    }
+
+    /// The display that has the menu bar after the new layout is in place (the current main display),
+    /// never a stale screen from before the apply, so the panel cannot land off-screen.
+    static func menuBarScreen() -> NSScreen? {
+        let main = CGMainDisplayID()
+        return NSScreen.screens.first(where: {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == main
+        }) ?? NSScreen.screens.first
+    }
+
+    private func placeOnMenuBarScreen() {
+        guard let p = panel, let s = Self.menuBarScreen() else { return }
+        let f = s.visibleFrame
+        // just under the menu bar, on the trailing side of that screen
+        p.setFrameOrigin(NSPoint(x: f.maxX - p.frame.width - 12, y: f.maxY - p.frame.height - 8))
+    }
+
+    private func screensChanged() {
+        guard panel != nil else { return }
+        // a plug or unplug changes the key set; the apply's own reconfiguration does not
+        if KeepRevert.keysChanged(from: openedKeys, to: DisplayManager.currentKeys()) {
+            keep()
+            AppController.shared.notify(L.t("Displays changed, keeping this layout"), profileName)
+        } else {
+            placeOnMenuBarScreen()
+        }
     }
 
     private func tick() {
@@ -76,15 +121,20 @@ final class KeepPrompt: ObservableObject {
 
     private func finish(revert: Bool) {
         timer?.invalidate(); timer = nil
+        if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
         panel?.orderOut(nil); panel = nil
         let r = onRevert; onRevert = nil   // taken first: a second answer finds nothing to run
+        let app = previousApp; previousApp = nil
         if revert { r?() }
+        // give the app that was in front before the prompt its focus back
+        app?.activate(options: [.activateIgnoringOtherApps])
     }
 }
 
 /// A borderless panel can't be key by default, and a non-key panel gets no Return or Esc.
 private final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
 }
 
 private struct KeepPromptView: View {

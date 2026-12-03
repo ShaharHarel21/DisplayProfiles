@@ -71,6 +71,8 @@ enum L {
         "Revert": "החזר",
         "Reverted to previous layout": "חזרנו לסידור הקודם",
         "Couldn't revert to the previous layout": "לא הצלחנו לחזור לסידור הקודם",
+        "Reverted, but a screen couldn't be rotated": "חזרנו, אבל לא הצלחנו לסובב מסך",
+        "Displays changed, keeping this layout": "המסכים השתנו, משאירים את הסידור הזה",
         "Profile applied": "פרופיל הופעל",
         "Failed to apply profile": "הפעלת הפרופיל נכשלה",
         "Profile applied, but a screen couldn't be rotated": "הפרופיל הופעל, אבל לא הצלחנו לסובב מסך",

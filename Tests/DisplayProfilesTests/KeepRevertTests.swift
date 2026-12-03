@@ -33,6 +33,14 @@ final class KeepRevertTests: XCTestCase {
         XCTAssertFalse(KeepRevert.canRevert(snapshot: ["a", "b"], current: ["a", "b", "c"])) // one plugged in
     }
 
+    func testKeysChangedOnlyWhenADisplayIsPluggedOrUnplugged() {
+        // same set in another order, or the apply's own reconfiguration: not a plug-in change
+        XCTAssertFalse(KeepRevert.keysChanged(from: ["b", "a"], to: ["a", "b"]))
+        XCTAssertFalse(KeepRevert.keysChanged(from: ["a"], to: ["a"]))
+        XCTAssertTrue(KeepRevert.keysChanged(from: ["a", "b"], to: ["a"]))           // unplugged
+        XCTAssertTrue(KeepRevert.keysChanged(from: ["a", "b"], to: ["a", "b", "c"])) // plugged in
+    }
+
     func testAskToKeepDefaultsOnAndFollowsTheSetting() {
         let d = UserDefaults.standard, old = d.object(forKey: KeepRevert.defaultsKey)
         defer { if let old { d.set(old, forKey: KeepRevert.defaultsKey) } else { d.removeObject(forKey: KeepRevert.defaultsKey) } }
@@ -44,7 +52,8 @@ final class KeepRevertTests: XCTestCase {
 
     func testEveryNewStringHasAHebrewTranslation() {
         for k in ["Ask to keep new layouts", "Keep this layout?", "“%@” was applied. Reverting in %d s.", "Keep", "Revert",
-                  "Reverted to previous layout", "Couldn't revert to the previous layout"] {
+                  "Reverted to previous layout", "Couldn't revert to the previous layout",
+                  "Reverted, but a screen couldn't be rotated", "Displays changed, keeping this layout"] {
             XCTAssertNotNil(L.he[k], k)
         }
     }
