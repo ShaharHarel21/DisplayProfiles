@@ -68,7 +68,7 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 1. Connect your displays and arrange them in **System Settings → Displays**.
 2. Menu bar icon → **Save current layout as profile…**, and name it after the desk.
    A profile needs two or more connected displays: with only the MacBook's own screen (or the lid closed on a
-   single monitor), saving and **New profile** show a message instead.
+   single monitor), saving and **New profile** are greyed out with "Connect a second display to save".
 3. Next time those displays connect, the profile applies by itself. Or pick it under **Profiles** in the menu.
    Only profiles for the displays connected now can be picked; the rest are greyed out. With the MacBook lid
    closed the built-in display counts as disconnected, so profiles saved with the lid open are greyed out until
@@ -145,6 +145,9 @@ swift run DisplayProfiles --self-check     # print the current layout and check 
 The `.app` bundle is needed for notifications and launch at login. The icon is drawn by
 `swift scripts/make-icon.swift` into `Resources/AppIcon.icns`. The website lives in [`docs/`](docs/), and the logo
 files and their usage guide in [`brand/`](brand/GUIDELINES.md).
+
+To release a version, add its notes as `release-notes/<version>.md` (e.g. `release-notes/1.7.0.md`) and merge to
+main: GitHub Actions builds the universal `DisplayProfiles.dmg` and publishes it as the latest release `v<version>`.
 
 ## License
 

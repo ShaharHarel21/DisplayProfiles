@@ -62,6 +62,7 @@ enum L {
         "Adds a profile from the current layout": "מוסיף פרופיל מהסידור הנוכחי",
         "More than one display is needed": "נדרש יותר ממסך אחד",
         "Connect another display to save a profile. A profile stores how two or more displays are arranged.": "חבר מסך נוסף כדי לשמור פרופיל. פרופיל שומר את הסידור של שני מסכים או יותר.",
+        "Connect a second display to save": "חבר מסך נוסף כדי לשמור",
         "OK": "אישור",
         "Profile applied": "פרופיל הופעל",
         "Failed to apply profile": "הפעלת הפרופיל נכשלה",

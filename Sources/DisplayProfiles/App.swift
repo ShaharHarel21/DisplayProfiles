@@ -43,7 +43,11 @@ struct DisplayProfilesApp: App {
                 Label(L.t("No profile matches this setup"), systemImage: "exclamationmark.triangle")
             }
             Divider()
-            Button { Windows.promptSave() } label: { Label(L.t("Save current layout as profile…"), systemImage: "plus.rectangle.on.rectangle") }.keyboardShortcut("s")
+            // greyed out up front with one display, so the two-display rule shows before a click, not after
+            Button { Windows.promptSave() } label: { Label(L.t("Save current layout as profile…"), systemImage: "plus.rectangle.on.rectangle") }
+                .keyboardShortcut("s")
+                .disabled(!app.canSaveLayout)
+            if !app.canSaveLayout { Text(L.t("Connect a second display to save")) }
             Button { Windows.openManager() } label: { Label(L.t("Edit profiles…"), systemImage: "slider.horizontal.3") }.keyboardShortcut("e")
             Divider()
             Toggle(L.t("Launch at login"), isOn: Binding(get: { app.launchAtLogin }, set: { app.setLaunchAtLogin($0) }))
@@ -152,10 +156,16 @@ struct ManagerView: View {
             }
             .frame(minWidth: 200)
             .safeAreaInset(edge: .bottom) {
+                VStack(alignment: .leading, spacing: 4) {
+                if !app.canSaveLayout {
+                    Text(L.t("Connect a second display to save")).font(.caption).foregroundStyle(.secondary)
+                }
                 HStack {
                     Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
                         .keyboardShortcut("n")
-                        .help(L.t("Adds a profile from the current layout") + " \u{2066}(⌘N)\u{2069}")
+                        .disabled(!app.canSaveLayout)
+                        .help(app.canSaveLayout ? L.t("Adds a profile from the current layout") + " \u{2066}(⌘N)\u{2069}"
+                                                : L.t("Connect a second display to save"))
                     Spacer()
                     Button {
                         // while a text field is being edited, ⌘⌫ keeps its text meaning
@@ -164,6 +174,7 @@ struct ManagerView: View {
                     } label: { Image(systemName: "minus") }
                         .keyboardShortcut(.delete, modifiers: .command)
                         .disabled(sel == nil).help(L.t("Delete") + " \u{2066}(⌘⌫)\u{2069}")
+                }
                 }
                 .buttonStyle(.borderless).padding(8)
             }
@@ -177,7 +188,11 @@ struct ManagerView: View {
                     Text(L.t("Select a profile to edit its layout, or save the current one from the menu bar."))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
+                        .disabled(!app.canSaveLayout)
                         .padding(.top, 4)
+                    if !app.canSaveLayout {
+                        Text(L.t("Connect a second display to save")).font(.caption).foregroundStyle(.secondary)
+                    }
                 }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

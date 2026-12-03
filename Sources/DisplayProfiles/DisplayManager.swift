@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 import AppKit
 import IOKit
+import IOKit.graphics
 
 enum DisplayManager {
     /// The displays in use. With the MacBook lid closed the built-in display is left out: some Macs keep it
@@ -179,10 +180,46 @@ enum DisplayManager {
         case 270: code = 0x10 | 0x40   // kIOScaleRotate270
         default: code = 0              // kIOScaleRotate0
         }
-        let service = CGDisplayIOServicePort(id)
+        let service = framebuffer(of: id)
         guard service != 0 else { return false }
+        defer { IOObjectRelease(service) }
         let kIOFBSetTransform: UInt32 = 0x0000_0400
         return IOServiceRequestProbe(service, kIOFBSetTransform | (code << 16)) == KERN_SUCCESS
+    }
+
+    /// The display's IOFramebuffer service (what `CGDisplayIOServicePort` used to return, before macOS made it
+    /// unavailable): the parent of the `IODisplayConnect` whose vendor, model and serial match. 0 when there is
+    /// none, as on Apple silicon, or when two connected displays match alike (same model, no serial), so a
+    /// rotation never lands on the wrong screen. The caller releases it.
+    private static func framebuffer(of id: CGDirectDisplayID) -> io_service_t {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IODisplayConnect"), &iterator) == KERN_SUCCESS
+        else { return 0 }
+        defer { IOObjectRelease(iterator) }
+        let kIODisplayOnlyPreferredName: IOOptionBits = 0x0000_0200
+        var found: io_registry_entry_t = 0
+        while case let connect = IOIteratorNext(iterator), connect != 0 {
+            defer { IOObjectRelease(connect) }
+            guard let info = IODisplayCreateInfoDictionary(connect, kIODisplayOnlyPreferredName)?
+                    .takeRetainedValue() as? [String: Any] else { continue }
+            func number(_ key: String) -> UInt32 { (info[key] as? NSNumber)?.uint32Value ?? 0 }
+            guard number("DisplayVendorID") == CGDisplayVendorNumber(id),
+                  number("DisplayProductID") == CGDisplayModelNumber(id) else { continue }
+            let serial = number("DisplaySerialNumber"), cgSerial = CGDisplaySerialNumber(id)
+            if serial != 0, cgSerial != 0, serial != cgSerial { continue }
+            var parent: io_registry_entry_t = 0
+            // a match without a framebuffer, or a second match: can't tell which one is this display's
+            guard IORegistryEntryGetParentEntry(connect, kIOServicePlane, &parent) == KERN_SUCCESS else {
+                if found != 0 { IOObjectRelease(found) }
+                return 0
+            }
+            if found != 0 {
+                IOObjectRelease(parent); IOObjectRelease(found)
+                return 0
+            }
+            found = parent
+        }
+        return found
     }
 
     /// What `apply` got done: the layout (modes, positions, mirroring) and the rotations are separate, as
