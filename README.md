@@ -149,9 +149,13 @@ Profiles window:
 - **Check for updates…** in the menu asks GitHub for the latest release and offers the download when it is newer.
 - Profiles live in `~/Library/Application Support/DisplayProfiles/profiles.json`.
 - To override the language: `defaults write io.github.shaharharel21.DisplayProfiles lang he` (or `en`), then restart the app.
-- Rotation (0°, 90°, 180°, 270°) goes through private macOS frameworks, as macOS has no public call for it. If a
-  Mac refuses it, the profile still applies everything else and the notification says a screen couldn't be
-  rotated. The guide lines don't turn screens, so they are off while a rotation in the editor isn't applied yet.
+- Rotation (0°, 90°, 180°, 270°) is set per display in the profiles window, and applying a profile turns the
+  screens to match on Intel Macs. On Apple silicon Macs the Rotation control is hidden for now, and applying
+  a profile or reverting leaves each screen's orientation as it is. Any rotation already saved in a profile is
+  kept, and editing or saving the profile does not clear it. macOS has no public call for rotation, so on
+  Intel it goes through private macOS frameworks. If an Intel Mac refuses it, the profile still applies
+  everything else and the notification says a screen couldn't be rotated. The guide lines don't turn screens,
+  so on Intel they are off while a rotation in the editor isn't applied yet.
 - Not supported: brightness control.
 
 ## Build from source

@@ -133,6 +133,7 @@ enum DisplayManager {
     /// it within 2 seconds; else the display stays as it was.
     @discardableResult
     static func setRotation(_ id: CGDirectDisplayID, degrees: Int) -> Bool {
+        guard canRotateDisplays else { return false }
         if rotation(of: id) == degrees { return true }
         guard [0, 90, 180, 270].contains(degrees) else { return false }
         guard rotateWithMonitorPanel(id, degrees: degrees) || rotateWithFramebuffer(id, degrees: degrees) else { return false }
@@ -222,8 +223,39 @@ enum DisplayManager {
         return found
     }
 
+    /// False on Apple silicon, including when running under Rosetta. Saved rotation stays in the profile
+    /// and is not applied; the editor hides the Rotation control.
+    static var canRotateDisplays: Bool {
+        #if arch(arm64)
+        return false
+        #else
+        var translated = Int32(0)
+        var size = MemoryLayout<Int32>.size
+        if sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0) == 0, translated == 1 {
+            return false
+        }
+        return true
+        #endif
+    }
+
+    /// Rotations `apply` will try on this Mac. Empty when this Mac does not turn screens, so a saved
+    /// rotation is left as it is and `setRotation` is never called. A display with no stored rotation
+    /// (profiles from before rotation existed) is also left alone.
+    static func rotationsToApply(in profile: Profile, canRotate: Bool = canRotateDisplays) -> [(key: String, degrees: Int)] {
+        guard canRotate else { return [] }
+        return profile.displays.compactMap { d in d.rotation.map { (d.key, $0) } }
+    }
+
+    /// Whether a saved rotation is considered in place. On a Mac that does not turn screens, any saved
+    /// value is treated as a match so auto-apply and the guide lines still work; the value itself is kept.
+    static func rotationIsCompatible(saved: Int?, live: Int, canRotate: Bool = canRotateDisplays) -> Bool {
+        guard canRotate else { return true }
+        return saved == nil || saved == live
+    }
+
     /// What `apply` got done: the layout (modes, positions, mirroring) and the rotations are separate, as
-    /// macOS can refuse a rotation while it takes the rest.
+    /// macOS can refuse a rotation while it takes the rest. When this Mac does not turn screens (Apple
+    /// silicon), `rotated` is true: nothing was attempted, so there is no "couldn't be rotated" notice.
     struct ApplyResult { var configured: Bool; var rotated: Bool }
 
     @discardableResult
@@ -231,9 +263,9 @@ enum DisplayManager {
         guard let first = profile.displays.first else { return ApplyResult(configured: false, rotated: false) }
         // rotate first: the modes and positions below are those of the rotated screens
         var rotated = true
+        let wanted = Dictionary(uniqueKeysWithValues: rotationsToApply(in: profile).map { ($0.key, $0.degrees) })
         for (id, k) in keys() {
-            // a profile saved before rotation was recorded leaves the screen's orientation alone
-            if let r = profile.displays.first(where: { $0.key == k })?.rotation, !setRotation(id, degrees: r) { rotated = false }
+            if let r = wanted[k], !setRotation(id, degrees: r) { rotated = false }
         }
         var idByKey: [String: CGDirectDisplayID] = [:]
         for (id, k) in keys() { idByKey[k] = id }

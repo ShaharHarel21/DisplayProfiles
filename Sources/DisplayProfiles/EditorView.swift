@@ -300,8 +300,10 @@ struct EditorView: View {
                     if !modes.contains(cur) { Text(cur.label).tag(cur) }
                 }
             } else { Text(L.t("Display not connected – can't change resolution")).font(.caption).foregroundStyle(.secondary) }
-            Picker(L.t("Rotation"), selection: Binding(get: { profile.displays[i].degrees }, set: { rotate(i, to: $0) })) {
-                ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
+            if DisplayManager.canRotateDisplays {
+                Picker(L.t("Rotation"), selection: Binding(get: { profile.displays[i].degrees }, set: { rotate(i, to: $0) })) {
+                    ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
+                }
             }
             Picker(L.t("Mirror of"), selection: Binding(get: { profile.displays[i].mirrorOf ?? "" }, set: {
                 profile.displays[i].mirrorOf = $0.isEmpty ? nil : $0 })) {
