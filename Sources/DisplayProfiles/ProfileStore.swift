@@ -17,7 +17,9 @@ final class ProfileStore: ObservableObject {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         do {
             let d = try Data(contentsOf: url)
-            profiles = try JSONDecoder().decode([Profile].self, from: d)
+            let loaded = try JSONDecoder().decode([Profile].self, from: d)
+            guard loaded.allSatisfy(\.isValid) else { throw CocoaError(.fileReadCorruptFile) }
+            profiles = loaded
         } catch {
             // The file exists but is unreadable or corrupt: keep a copy before any later save overwrites it.
             NSLog("DisplayProfiles: failed to load profiles.json: \(error)")

@@ -26,6 +26,13 @@ struct Profile: Codable, Identifiable, Equatable {
     var displays: [DisplayConfig]
     var shortcut: KeyCombo? = nil   // system-wide key combo that applies this profile; absent in profiles saved before shortcuts existed
     var matchKeys: [String] { displays.map(\.key).sorted() }
+    /// False for values only a hand-edited file holds, which would crash apply: a display listed twice,
+    /// or numbers far beyond any real desk (they overflow the Int32 coordinates macOS takes).
+    var isValid: Bool {
+        let sane = -1_000_000...1_000_000
+        return Set(displays.map(\.key)).count == displays.count &&
+            displays.allSatisfy { d in [d.x, d.y, d.width, d.height].allSatisfy { sane.contains($0) } && (0...10_000).contains(d.refresh) }
+    }
 }
 
 struct DisplayMode: Hashable, Identifiable {

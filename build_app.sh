@@ -23,7 +23,7 @@ cat > $A/Contents/Info.plist <<P
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 </dict></plist>
 P
-codesign --force --sign - $A
+codesign --force --options runtime --sign - $A
 # a disk image with the app beside a link to Applications, so installing is one drag;
 # one stable name, so releases/latest/download/DisplayProfiles.dmg always points at the newest build
 STAGE=$(mktemp -d)
