@@ -51,7 +51,7 @@ final class AppController: ObservableObject {
     func applyFromHotKey(_ id: UUID) {
         guard let p = store.profiles.first(where: { $0.id == id }) else { return }
         // the guide lines hold the screens' original layout: applying now would be undone when they are turned off
-        guard !GuidePreview.isOn else { notify(L.t("Profile not applied"), L.t("Turn off the guide lines first.")); return }
+        guard !GuidePreview.isOn else { notify(L.t("Profile not applied"), L.t("Turn off guide lines to switch profiles")); return }
         guard canApply(p) else { notify(L.t("Profile not applied"), L.t("The displays for “%@” aren't connected.", p.name)); return }
         apply(p, manual: true)
     }

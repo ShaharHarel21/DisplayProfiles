@@ -94,17 +94,48 @@ final class HotKeyTests: XCTestCase {
     func testIssueOrderAndWhichOnesBlock() {
         let c = KeyCombo(keyCode: 40, modifiers: cmd | ctl)
         let a = profile("A", c), b = profile("B")
-        func issue(_ k: KeyCombo, sys: Bool = false, app: Bool = false) -> HotKeys.Issue? {
-            HotKeys.issue(for: k, profileID: b.id, in: [a, b], systemTaken: { _ in sys }, otherAppHolds: { app })
+        func issue(_ k: KeyCombo, sys: Bool = false, clash: Bool = false) -> HotKeys.Issue? {
+            HotKeys.issue(for: k, profileID: b.id, in: [a, b], systemTaken: { _ in sys }, mayClashWithOtherApp: { clash })
         }
-        XCTAssertEqual(issue(c, sys: true, app: true), .otherProfile("A"))   // most specific first
+        XCTAssertEqual(issue(c, sys: true, clash: true), .otherProfile("A"))   // most specific first
         XCTAssertTrue(issue(c)!.blocks)
-        XCTAssertEqual(issue(KeyCombo(keyCode: 49, modifiers: cmd), sys: true), .macOS)
-        XCTAssertEqual(issue(KeyCombo(keyCode: 12, modifiers: cmd)), .appShortcut)   // ⌘Q
-        XCTAssertEqual(issue(KeyCombo(keyCode: 38, modifiers: cmd | opt), app: true), .otherApp)
+        XCTAssertEqual(issue(KeyCombo(keyCode: 12, modifiers: cmd), sys: true), .appShortcut)   // reserved beats macOS
+        XCTAssertEqual(issue(KeyCombo(keyCode: 20, modifiers: cmd | shf), sys: true), .macOS)   // ⌘⇧3
+        XCTAssertEqual(issue(KeyCombo(keyCode: 38, modifiers: cmd | opt), clash: true), .mayClash)
         XCTAssertNil(issue(KeyCombo(keyCode: 38, modifiers: cmd | opt)))
         XCTAssertFalse(HotKeys.Issue.macOS.blocks)
-        XCTAssertFalse(HotKeys.Issue.otherApp.blocks)
+        XCTAssertFalse(HotKeys.Issue.mayClash.blocks)
+        XCTAssertTrue(HotKeys.Issue.appShortcut.blocks)
+    }
+
+    func testReservedPlainCommandShortcutsAreBlocked() {
+        // C V X Z A S Q W Tab Space, and only with modifiers exactly ⌘
+        let keys = [8, 9, 7, 6, 0, 1, 12, 13, 48, 49]
+        XCTAssertEqual(HotKeys.reservedCommandKeys, Set(keys))
+        for k in keys {
+            let plain = KeyCombo(keyCode: k, modifiers: cmd)
+            XCTAssertTrue(HotKeys.isReservedCommand(plain), "key \(k)")
+            XCTAssertEqual(HotKeys.issue(for: plain, profileID: nil, in: [], systemTaken: { _ in true }, mayClashWithOtherApp: { true }), .appShortcut)
+            XCTAssertTrue(HotKeys.issue(for: plain, profileID: nil, in: [], systemTaken: { _ in false }, mayClashWithOtherApp: { false })!.blocks)
+            // ⌘⇧, ⌘⌥, ⌃⌘ of the same key are not reserved
+            for extra in [cmd | shf, cmd | opt, cmd | ctl] {
+                let wider = KeyCombo(keyCode: k, modifiers: extra)
+                XCTAssertFalse(HotKeys.isReservedCommand(wider), "key \(k) modifiers \(extra)")
+                XCTAssertNotEqual(HotKeys.issue(for: wider, profileID: nil, in: [], systemTaken: { _ in false }, mayClashWithOtherApp: { false }), .appShortcut)
+            }
+        }
+        // a plain ⌘ key that is not on the list (N, K, 1) is not reserved
+        for k in [45, 40, 18] {
+            XCTAssertFalse(HotKeys.isReservedCommand(KeyCombo(keyCode: k, modifiers: cmd)))
+        }
+    }
+
+    func testReservedMessageNamesTheComboAndSuggestsControlOption() {
+        let c = KeyCombo(keyCode: 8, modifiers: cmd)
+        let msg = HotKeys.reservedMessage(c)
+        XCTAssertTrue(msg.hasPrefix(c.display()), msg)   // "⌘C" (or the Hebrew-wrapped equivalent)
+        XCTAssertTrue(msg.contains("⌃⌥⌘"), msg)
+        XCTAssertEqual(msg, String(format: L.t("%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘."), c.display()))
     }
 
     func testSystemShortcutLookupMatchesKeyAndModifiersExactly() {
@@ -144,10 +175,11 @@ final class HotKeyTests: XCTestCase {
     func testEveryNewStringHasAHebrewTranslation() {
         for k in ["Shortcut", "Click to record", "Type shortcut…", "Clear shortcut",
                   "Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃.", "Add ⌘, ⌥ or ⌃ to the shortcut.",
-                  "Already used by “%@”. Pick another shortcut.", "macOS already uses this shortcut, so it may not work.",
-                  "Many apps use this shortcut; it would stop working in them.",
-                  "Another app is already using this shortcut, so it may not work.", "Profile not applied",
-                  "The displays for “%@” aren't connected.", "Turn off the guide lines first."] {
+                  "Try ⌃⌥ or ⌃⌥⌘ plus a key.", "Already used by “%@”. Pick another shortcut.",
+                  "macOS already uses this shortcut, so it may not work.",
+                  "%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘.",
+                  "This shortcut may clash with another app", "Profile not applied",
+                  "The displays for “%@” aren't connected.", "Turn off guide lines to switch profiles"] {
             XCTAssertNotNil(L.he[k], k)
         }
     }

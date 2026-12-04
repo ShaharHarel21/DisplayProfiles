@@ -44,7 +44,7 @@ struct ShortcutField: NSViewRepresentable {
         func start() {
             recording = true
             button?.title = L.t("Type shortcut…")
-            parent.onHint(nil)
+            parent.onHint(L.t("Try ⌃⌥ or ⌃⌥⌘ plus a key."))
             HotKeyCenter.shared.setSuspended(true)   // so an existing shortcut is typed, not fired
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] e in
                 self?.handle(e) ?? e

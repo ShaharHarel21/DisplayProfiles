@@ -132,25 +132,39 @@ enum HotKeys {
 
     enum Issue: Equatable {
         case otherProfile(String)   // blocks saving
-        case macOS                  // a system shortcut (Spotlight, screenshots, ...)
-        case appShortcut            // ⌘C, ⌘Q...: would stop working in every app
-        case otherApp               // registering it failed: another app holds it
-        var blocks: Bool { if case .otherProfile = self { return true } else { return false } }
+        case appShortcut            // plain ⌘C, ⌘Q...: refused, every app uses them
+        case macOS                  // a system shortcut (Spotlight, screenshots, ...): warning only
+        case mayClash               // RegisterEventHotKey failed: another app may hold it; warning only
+        var blocks: Bool {
+            switch self {
+            case .otherProfile, .appShortcut: return true
+            default: return false
+            }
+        }
     }
 
-    /// Most specific problem first. Only another profile's shortcut blocks; the rest are warnings.
+    /// Most specific problem first. Another profile's shortcut and a reserved plain-⌘ combo are refused;
+    /// a clash with macOS or a possible clash with another app is only a warning.
     static func issue(for c: KeyCombo, profileID: UUID?, in profiles: [Profile],
-                      systemTaken: (KeyCombo) -> Bool, otherAppHolds: () -> Bool) -> Issue? {
+                      systemTaken: (KeyCombo) -> Bool, mayClashWithOtherApp: () -> Bool) -> Issue? {
         if let p = owner(of: c, excluding: profileID, in: profiles) { return .otherProfile(p.name) }
+        if isReservedCommand(c) { return .appShortcut }
         if systemTaken(c) { return .macOS }
-        if appShortcuts.contains(c) { return .appShortcut }
-        if otherAppHolds() { return .otherApp }
+        if mayClashWithOtherApp() { return .mayClash }
         return nil
     }
 
-    /// ⌘ plus Q W C V X Z A S N T O P F H M , : the ones nearly every app answers.
-    static let appShortcuts: Set<KeyCombo> = Set([12, 13, 8, 9, 7, 6, 0, 1, 45, 17, 31, 35, 3, 4, 46, 43]
-        .map { KeyCombo(keyCode: $0, modifiers: KeyCombo.command) })
+    /// Plain ⌘ plus C V X Z A S Q W Tab Space: every app uses these, so they are refused.
+    /// Only exact ⌘ (not ⌘⇧ or ⌘⌥ of the same key).
+    static let reservedCommandKeys: Set<Int> = [8, 9, 7, 6, 0, 1, 12, 13, 48, 49]
+    static func isReservedCommand(_ c: KeyCombo) -> Bool {
+        c.modifiers == KeyCombo.command && reservedCommandKeys.contains(c.keyCode)
+    }
+
+    /// "⌘C is used by every app. Try ⌃⌥ or ⌃⌥⌘."
+    static func reservedMessage(_ c: KeyCombo) -> String {
+        L.t("%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘.", c.display())
+    }
 }
 
 /// System shortcuts macOS has switched on (Spotlight, screenshots, Mission Control...), from `CopySymbolicHotKeys`.
@@ -205,8 +219,10 @@ final class HotKeyCenter {
         if on { unregisterAll() } else { register() }
     }
 
-    /// True when another app already holds `c`: registering it fails. A profile's own registered shortcut is not "another app".
-    func isTakenByOtherApp(_ c: KeyCombo, for id: UUID) -> Bool {
+    /// True when this process could not register `c`, which usually means another process holds it exclusively.
+    /// Most launchers (Raycast, Alfred) share the combo, so RegisterEventHotKey still succeeds and this stays false;
+    /// a warning based on it is only a "may clash", never a promise that we detected the other app.
+    func mayClashWithOtherApp(_ c: KeyCombo, for id: UUID) -> Bool {
         if applied?[id] == c { return failed.contains(id) }
         if applied?.values.contains(c) == true { return false }   // another profile of ours: reported as that
         var ref: EventHotKeyRef?

@@ -84,12 +84,13 @@ enum L {
         "Clear shortcut": "נקה קיצור",
         "Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃.": "לחץ ואז הקש את המקשים. Esc מבטל. נדרש ⌘, ⌥ או ⌃.",
         "Add ⌘, ⌥ or ⌃ to the shortcut.": "הוסף ⌘, ⌥ או ⌃ לקיצור.",
+        "Try ⌃⌥ or ⌃⌥⌘ plus a key.": "נסה ⌃⌥ או ⌃⌥⌘ ומקש.",
         "Already used by “%@”. Pick another shortcut.": "כבר בשימוש אצל “%@”. בחר קיצור אחר.",
         "macOS already uses this shortcut, so it may not work.": "macOS כבר משתמשת בקיצור הזה, ולכן ייתכן שלא יעבוד.",
-        "Many apps use this shortcut; it would stop working in them.": "אפליקציות רבות משתמשות בקיצור הזה; הוא יפסיק לעבוד בהן.",
-        "Another app is already using this shortcut, so it may not work.": "אפליקציה אחרת כבר משתמשת בקיצור הזה, ולכן ייתכן שלא יעבוד.",
+        "%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘.": "%@ בשימוש בכל אפליקציה. נסה ⌃⌥ או ⌃⌥⌘.",
+        "This shortcut may clash with another app": "ייתכן שהקיצור הזה יתנגש עם אפליקציה אחרת.",
         "Profile not applied": "הפרופיל לא הופעל",
         "The displays for “%@” aren't connected.": "המסכים של “%@” לא מחוברים.",
-        "Turn off the guide lines first.": "כבה קודם את קווי העזר.",
+        "Turn off guide lines to switch profiles": "כבה את קווי העזר כדי לעבור בין פרופילים.",
     ]
 }

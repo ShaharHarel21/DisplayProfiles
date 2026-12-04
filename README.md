@@ -111,8 +111,8 @@ In the profiles window, click **Shortcut**, press a key combo, and Save. From th
 from any app, like picking it in the menu, and the menu shows it on the profile's row. Nothing is assigned by default.
 
 - A combo needs ⌘, ⌥ or ⌃ (⇧ is optional). Esc cancels recording; the ✕ button clears the shortcut.
-- If another profile has the combo, it is refused. If macOS (Spotlight, screenshots…), a common app shortcut such as ⌘C, or another
-  app already uses it, the editor warns you that it may not work.
+- If another profile has the combo, it is refused. Plain ⌘ shortcuts every app uses (⌘C, ⌘V, ⌘X, ⌘Z, ⌘A, ⌘S, ⌘Q, ⌘W, ⌘Tab, ⌘Space) are refused too; try ⌃⌥ or ⌃⌥⌘ instead. If macOS (screenshots…)
+  already uses it, or it may clash with another app, the editor warns you.
 - It applies only when that profile's displays are the ones connected now, the same rule as the menu. Otherwise a
   notification says the displays aren't connected.
 - **Keep this layout?** follows a shortcut apply like any manual one. The panel never takes keyboard focus, so a key you type in another

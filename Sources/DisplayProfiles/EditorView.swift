@@ -99,6 +99,8 @@ struct EditorView: View {
             }
             if let n = shortcutNote {
                 Text(n.text).font(.caption).foregroundStyle(n.isError ? Color.red : Color.orange)
+            } else {
+                Text(L.t("Try ⌃⌥ or ⌃⌥⌘ plus a key.")).font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -107,25 +109,26 @@ struct EditorView: View {
     func shortcutIssue(_ c: KeyCombo) -> HotKeys.Issue? {
         HotKeys.issue(for: c, profileID: profile.id, in: app.store.profiles,
                       systemTaken: { SystemHotKeys.isTaken($0) },
-                      otherAppHolds: { HotKeyCenter.shared.isTakenByOtherApp(c, for: profile.id) })
+                      mayClashWithOtherApp: { HotKeyCenter.shared.mayClashWithOtherApp(c, for: profile.id) })
     }
 
-    func note(for issue: HotKeys.Issue?) -> (text: String, isError: Bool)? {
+    func note(for issue: HotKeys.Issue?, combo c: KeyCombo? = nil) -> (text: String, isError: Bool)? {
         switch issue {
         case .otherProfile(let n): return (L.t("Already used by “%@”. Pick another shortcut.", n), true)
+        case .appShortcut: return (HotKeys.reservedMessage(c ?? KeyCombo(keyCode: 0, modifiers: 0)), true)
         case .macOS: return (L.t("macOS already uses this shortcut, so it may not work."), false)
-        case .appShortcut: return (L.t("Many apps use this shortcut; it would stop working in them."), false)
-        case .otherApp: return (L.t("Another app is already using this shortcut, so it may not work."), false)
+        case .mayClash: return (L.t("This shortcut may clash with another app"), false)
         case nil: return nil
         }
     }
 
-    func evaluateShortcut(_ c: KeyCombo) { shortcutNote = note(for: shortcutIssue(c)) }
+    func evaluateShortcut(_ c: KeyCombo) { shortcutNote = note(for: shortcutIssue(c), combo: c) }
 
-    /// A recorded combo: another profile's is refused (the old one stays); a clash with macOS or an app only warns.
+    /// A recorded combo: another profile's, or a reserved plain-⌘ shortcut, is refused (the old one stays).
+    /// A clash with macOS or a possible clash with another app only warns.
     func recordShortcut(_ c: KeyCombo) {
         let issue = shortcutIssue(c)
-        shortcutNote = note(for: issue)
+        shortcutNote = note(for: issue, combo: c)
         if issue?.blocks == true { NSSound.beep(); return }
         profile.shortcut = c
     }
@@ -140,9 +143,9 @@ struct EditorView: View {
     func save() { commitEdits(saveNow) }
 
     func saveNow() {
-        // never save a shortcut another profile has (it may have been taken since it was recorded): the stored one stays
+        // never save a shortcut another profile has, or a reserved plain-⌘ combo, if one slipped through: the stored one stays
         let stored = app.store.profiles.first { $0.id == profile.id }?.shortcut
-        if let c = profile.shortcut, HotKeys.owner(of: c, excluding: profile.id, in: app.store.profiles) != nil {
+        if let c = profile.shortcut, HotKeys.owner(of: c, excluding: profile.id, in: app.store.profiles) != nil || HotKeys.isReservedCommand(c) {
             profile.shortcut = stored
             if let s = stored { evaluateShortcut(s) } else { shortcutNote = nil }
         }
