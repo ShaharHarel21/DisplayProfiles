@@ -2,15 +2,18 @@ import SwiftUI
 
 struct EditorView: View {
     @EnvironmentObject var app: AppController
+    @ObservedObject private var hotKeys = HotKeyCenter.shared
     @State var profile: Profile
     @State private var selected: String?
     @State private var dragBox: [String: Arrangement.Box] = [:]   // where a display sits while it is dragged
     @FocusState private var canvasFocused: Bool
     @State private var guidesOn = false
+    @State private var shortcutNote: (text: String, isError: Bool)?   // why the shortcut was refused, or a warning about it
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField(L.t("Profile name"), text: $profile.name).textFieldStyle(.roundedBorder)
+            shortcutRow
             Text(L.t("Drag displays to arrange them. Edges snap together.")).font(.caption).foregroundStyle(.secondary)
             GeometryReader { geo in
                 let f = fit(in: geo.size)
@@ -77,6 +80,60 @@ struct EditorView: View {
         .onChange(of: profile) { p in if guidesOn { GuidePreview.update(p, selected: selected) } }
         .onChange(of: selected) { k in if guidesOn { GuidePreview.update(profile, selected: k) } }
         .onDisappear { if guidesOn { GuidePreview.stop(); guidesOn = false } }   // unsaved changes go back
+        .onAppear { if let c = profile.shortcut { evaluateShortcut(c) } }
+    }
+
+    /// "Shortcut": record a key combo that applies this profile from anywhere. Saved with the profile (⌘S).
+    var shortcutRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(L.t("Shortcut"))
+                ShortcutField(combo: profile.shortcut, inactive: hotKeys.isInactive(profile.id),
+                              onRecord: recordShortcut) { hint in
+                    shortcutNote = hint.map { ($0, false) }
+                }
+                .frame(width: 160)
+                .help(hotKeys.isInactive(profile.id)
+                      ? L.t("This shortcut couldn't be turned on. Another app may be using it.")
+                      : L.t("Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃."))
+                if profile.shortcut != nil {
+                    Button { profile.shortcut = nil; shortcutNote = nil } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.borderless).help(L.t("Clear shortcut")).accessibilityLabel(L.t("Clear shortcut"))
+                }
+                Spacer()
+            }
+            if let n = shortcutNote {
+                Text(n.text).font(.caption).foregroundStyle(n.isError ? Color.red : Color.orange)
+            } else {
+                Text(L.t("Try ⌃⌥ or ⌃⌥⌘ plus a key.")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// What is wrong with `c` for this profile: another profile's shortcut, a reserved ⌘ combo, or a clash with macOS.
+    func shortcutIssue(_ c: KeyCombo) -> HotKeys.Issue? {
+        HotKeys.issue(for: c, profileID: profile.id, in: app.store.profiles,
+                      systemTaken: { SystemHotKeys.isTaken($0) })
+    }
+
+    func note(for issue: HotKeys.Issue?, combo c: KeyCombo? = nil) -> (text: String, isError: Bool)? {
+        switch issue {
+        case .otherProfile(let n): return (L.t("Already used by “%@”. Pick another shortcut.", n), true)
+        case .appShortcut: return (HotKeys.reservedMessage(c ?? KeyCombo(keyCode: 0, modifiers: 0)), true)
+        case .macOS: return (L.t("macOS already uses this shortcut, so it may not work."), false)
+        case nil: return nil
+        }
+    }
+
+    func evaluateShortcut(_ c: KeyCombo) { shortcutNote = note(for: shortcutIssue(c), combo: c) }
+
+    /// A recorded combo: another profile's, or a reserved plain-⌘ shortcut, is refused (the old one stays).
+    /// A clash with macOS only warns. A failure to register is not shown here.
+    func recordShortcut(_ c: KeyCombo) {
+        let issue = shortcutIssue(c)
+        shortcutNote = note(for: issue, combo: c)
+        if issue?.blocks == true { NSSound.beep(); return }
+        profile.shortcut = c
     }
 
     /// Ends any text-field edit so a half-typed X/Y lands in `profile`, then runs `action` on the next turn
@@ -89,6 +146,12 @@ struct EditorView: View {
     func save() { commitEdits(saveNow) }
 
     func saveNow() {
+        // never save a shortcut another profile has, or a reserved plain-⌘ combo, if one slipped through: the stored one stays
+        let stored = app.store.profiles.first { $0.id == profile.id }?.shortcut
+        if let c = profile.shortcut, HotKeys.owner(of: c, excluding: profile.id, in: app.store.profiles) != nil || HotKeys.isReservedCommand(c) {
+            profile.shortcut = stored
+            if let s = stored { evaluateShortcut(s) } else { shortcutNote = nil }
+        }
         if let i = app.store.profiles.firstIndex(where: { $0.id == profile.id }) { app.store.profiles[i] = profile }
         // and apply it, when its displays are the ones connected; another desk's profile is only saved
         if GuidePreview.canShow(profile) { app.apply(profile, manual: true) }

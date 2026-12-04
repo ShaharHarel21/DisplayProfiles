@@ -31,8 +31,12 @@ struct DisplayProfilesApp: App {
                         if p.id == match?.id { Label(p.name, systemImage: "checkmark") } else { Text(p.name) }
                     }
                     .disabled(p.matchKeys != cur)
-                    // Cmd-1...9 for the first nine profiles
-                    if i < 9 { b.keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))) } else { b }
+                    // the profile's global shortcut on the right of its row, else Cmd-1...9 for the first nine
+                    switch HotKeys.menuShortcut(at: i, in: app.store.profiles) {
+                    case .global(let c): if let k = c.keyEquivalent { b.keyboardShortcut(k, modifiers: c.eventModifiers) } else { b }
+                    case .numbered(let n): b.keyboardShortcut(KeyEquivalent(Character("\(n)")))
+                    case nil: b
+                    }
                 }
             }
             .disabled(app.store.profiles.isEmpty)

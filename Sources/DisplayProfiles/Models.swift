@@ -24,6 +24,7 @@ struct Profile: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
     var displays: [DisplayConfig]
+    var shortcut: KeyCombo? = nil   // system-wide key combo that applies this profile; absent in profiles saved before shortcuts existed
     var matchKeys: [String] { displays.map(\.key).sorted() }
 }
 
