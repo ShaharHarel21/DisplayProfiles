@@ -99,5 +99,14 @@ enum L {
         "Its displays aren't connected": "המסכים שלו לא מחוברים",
         "Profile": "פרופיל",
         "Display": "מסך",
+        "Each desk remembers its layout.": "כל שולחן זוכר את הסידור שלו.",
+        "Next time these screens connect, they go back.": "בפעם הבאה שהמסכים האלה יתחברו, הם יחזרו למקומם.",
+        "Next time these displays connect, this layout comes back.": "בפעם הבאה שהמסכים האלה יתחברו, הסידור הזה יחזור.",
+        "Continue": "המשך",
+        "Not now": "לא עכשיו",
+        "Done": "סיום",
+        "Saved.": "נשמר.",
+        "Plug in another display. This window stays open.": "חבר מסך נוסף. החלון נשאר פתוח.",
+        "Step %d of %d": "שלב %d מתוך %d",
     ]
 }

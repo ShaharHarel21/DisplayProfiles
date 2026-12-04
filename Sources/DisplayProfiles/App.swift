@@ -9,6 +9,11 @@ struct DisplayProfilesApp: App {
         if CommandLine.arguments.contains("--self-check") { exit(AppController.shared.selfCheck() ? 0 : 1) }
         NSApplication.shared.setActivationPolicy(.accessory)
         AppController.shared.start()
+        // App.init runs before the app has finished launching, so the welcome window waits for that.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didFinishLaunchingNotification, object: nil, queue: .main) { _ in
+            Windows.openOnboardingIfNeeded()
+        }
     }
 
     var body: some Scene {
@@ -102,7 +107,7 @@ enum Icon {
     }()
 
     /// A rectangle with its own radius per corner (top-left, top-right, bottom-right, bottom-left), y down.
-    private static func tile(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: [CGFloat]) -> CGPath {
+    static func tile(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: [CGFloat]) -> CGPath {
         let p = CGMutablePath()
         p.move(to: CGPoint(x: x + r[0], y: y))
         p.addArc(tangent1End: CGPoint(x: x + w, y: y), tangent2End: CGPoint(x: x + w, y: y + h), radius: r[1])
@@ -116,6 +121,8 @@ enum Icon {
 
 enum Windows {
     static var held: [NSWindow] = []
+    /// The welcome window, while it is open. `held` keeps it alive; this finds it to close.
+    static var onboarding: NSWindow?
     /// True when two or more displays are connected. Otherwise explains in a dialog that a profile needs more than one.
     static func requireSeveralDisplays() -> Bool {
         if AppController.shared.canSaveLayout { return true }
@@ -153,6 +160,36 @@ enum Windows {
         }
         NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
     }
+
+    /// The first-open window, once, and only when no profile exists yet. See `Onboarding`.
+    static func openOnboardingIfNeeded() {
+        guard onboarding == nil else { return }
+        guard Onboarding.shouldShow(completed: Onboarding.isCompleted(), profileCount: AppController.shared.store.profiles.count) else { return }
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 540),
+                         styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        w.title = L.t("Display Profiles")
+        w.titleVisibility = .hidden
+        w.titlebarAppearsTransparent = true
+        w.titlebarSeparatorStyle = .none
+        w.isMovableByWindowBackground = true
+        w.isReleasedWhenClosed = false
+        w.backgroundColor = .windowBackgroundColor
+        w.collectionBehavior = [.moveToActiveSpace]
+        w.contentView = NSHostingView(rootView: OnboardingView().environmentObject(AppController.shared))
+        w.center()
+        held.append(w)
+        onboarding = w
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak w] _ in
+            Onboarding.noteClosed(displayCount: DisplayManager.currentKeys().count)
+            guard let w else { return }
+            held.removeAll { $0 === w }
+            if onboarding === w { onboarding = nil }
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        w.makeKeyAndOrderFront(nil)
+    }
+
+    static func closeOnboarding() { onboarding?.close() }
 }
 
 struct ManagerView: View {
