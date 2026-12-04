@@ -160,84 +160,94 @@ struct ManagerView: View {
     @State private var sel: UUID?
     @State private var confirmDelete = false
     @State private var pendingDelete: (id: UUID, name: String)?   // fixed when the alert opens, so its title survives sel clearing
+    // split into parts: as one expression the body takes the Swift compiler on CI too long to type-check
     var body: some View {
-        NavigationSplitView {
-            // this desk's profiles first, then other desks', each row with a drawing of its layout
-            let desk = AppController.byDesk(app.store.profiles, connected: app.connected)
-            let active = app.matching()?.id
-            List(selection: $sel) {
-                if !desk.here.isEmpty {
-                    Section(L.t("This desk")) { ForEach(desk.here) { row($0, inPlace: $0.id == active) } }
+        NavigationSplitView { sidebar } detail: { detail }
+            .tint(Theme.accent)
+            .environment(\.layoutDirection, L.direction)
+            .alert(L.t("Delete “%@”?", pendingDelete?.name ?? ""), isPresented: $confirmDelete) {
+                Button(L.t("Delete"), role: .destructive) {
+                    if let id = pendingDelete?.id { app.store.profiles.removeAll { $0.id == id }; if sel == id { sel = nil } }
                 }
-                if !desk.away.isEmpty {
-                    Section(L.t("Other desks")) { ForEach(desk.away) { row($0, inPlace: false) } }
-                }
+                Button(L.t("Cancel"), role: .cancel) {}
             }
-            .frame(minWidth: 230)
-            .safeAreaInset(edge: .bottom) {
-                VStack(alignment: .leading, spacing: 4) {
+            // no menu bar in an accessory app, so window shortcuts live on zero-size buttons (not .hidden(): those get no keys)
+            .background { shortcuts }
+    }
+
+    /// This desk's profiles first, then other desks', each row with a drawing of its layout.
+    var sidebar: some View {
+        let desk = AppController.byDesk(app.store.profiles, connected: app.connected)
+        let active = app.matching()?.id
+        return List(selection: $sel) {
+            if !desk.here.isEmpty {
+                Section(L.t("This desk")) { ForEach(desk.here) { row($0, inPlace: $0.id == active) } }
+            }
+            if !desk.away.isEmpty {
+                Section(L.t("Other desks")) { ForEach(desk.away) { row($0, inPlace: false) } }
+            }
+        }
+        .frame(minWidth: 230)
+        .safeAreaInset(edge: .bottom) { sidebarButtons }
+    }
+
+    var sidebarButtons: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !app.canSaveLayout {
+                Text(L.t("Connect a second display to save")).font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
+                    .keyboardShortcut("n")
+                    .disabled(!app.canSaveLayout)
+                    .help(app.canSaveLayout ? L.t("Adds a profile from the current layout") + " \u{2066}(⌘N)\u{2069}"
+                                            : L.t("Connect a second display to save"))
+                Spacer()
+                Button {
+                    // while a text field is being edited, ⌘⌫ keeps its text meaning
+                    if let tv = NSApp.keyWindow?.firstResponder as? NSTextView { tv.deleteToBeginningOfLine(nil); return }
+                    if let p = app.store.profiles.first(where: { $0.id == sel }) { pendingDelete = (p.id, p.name); confirmDelete = true }
+                } label: { Image(systemName: "minus") }
+                    .keyboardShortcut(.delete, modifiers: .command)
+                    .disabled(sel == nil).help(L.t("Delete") + " \u{2066}(⌘⌫)\u{2069}")
+            }
+        }
+        .buttonStyle(.borderless).padding(8)
+    }
+
+    @ViewBuilder
+    var detail: some View {
+        if let p = app.store.profiles.first(where: { $0.id == sel }) {
+            EditorView(profile: p).id(p.id)
+        } else {
+            // the displays connected now, drawn as they sit, invite the next step
+            VStack(spacing: Theme.spacing) {
+                LayoutThumbnail(displays: DisplayManager.captureCurrent(), active: true)
+                    .frame(width: 160, height: 96)
+                Text(L.t("Select a profile")).font(.title3.bold())
+                Text(L.t("Select a profile to edit its layout, or save the current one from the menu bar."))
+                    .foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
+                Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!app.canSaveLayout)
                 if !app.canSaveLayout {
-                    Text(L.t("Connect a second display to save")).font(.caption).foregroundStyle(.secondary)
+                    Text(L.t("Connect a second display to save")).foregroundStyle(.secondary)
                 }
-                HStack {
-                    Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
-                        .keyboardShortcut("n")
-                        .disabled(!app.canSaveLayout)
-                        .help(app.canSaveLayout ? L.t("Adds a profile from the current layout") + " \u{2066}(⌘N)\u{2069}"
-                                                : L.t("Connect a second display to save"))
-                    Spacer()
-                    Button {
-                        // while a text field is being edited, ⌘⌫ keeps its text meaning
-                        if let tv = NSApp.keyWindow?.firstResponder as? NSTextView { tv.deleteToBeginningOfLine(nil); return }
-                        if let p = app.store.profiles.first(where: { $0.id == sel }) { pendingDelete = (p.id, p.name); confirmDelete = true }
-                    } label: { Image(systemName: "minus") }
-                        .keyboardShortcut(.delete, modifiers: .command)
-                        .disabled(sel == nil).help(L.t("Delete") + " \u{2066}(⌘⌫)\u{2069}")
-                }
-                }
-                .buttonStyle(.borderless).padding(8)
-            }
-        } detail: {
-            if let p = app.store.profiles.first(where: { $0.id == sel }) {
-                EditorView(profile: p).id(p.id)
-            } else {
-                // the displays connected now, drawn as they sit, invite the next step
-                VStack(spacing: Theme.spacing) {
-                    LayoutThumbnail(displays: DisplayManager.captureCurrent(), active: true)
-                        .frame(width: 160, height: 96)
-                    Text(L.t("Select a profile")).font(.title3.bold())
-                    Text(L.t("Select a profile to edit its layout, or save the current one from the menu bar."))
-                        .foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
-                    Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(!app.canSaveLayout)
-                    if !app.canSaveLayout {
-                        Text(L.t("Connect a second display to save")).foregroundStyle(.secondary)
-                    }
-                }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+            }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .tint(Theme.accent)
-        .environment(\.layoutDirection, L.direction)
-        .alert(L.t("Delete “%@”?", pendingDelete?.name ?? ""), isPresented: $confirmDelete) {
-            Button(L.t("Delete"), role: .destructive) {
-                if let id = pendingDelete?.id { app.store.profiles.removeAll { $0.id == id }; if sel == id { sel = nil } }
+    }
+
+    /// ⌘1…9 in the order the list shows (this desk, then other desks), and ⌘W.
+    var shortcuts: some View {
+        let desk = AppController.byDesk(app.store.profiles, connected: app.connected)
+        return Group {
+            ForEach(Array((desk.here + desk.away).prefix(9).enumerated()), id: \.element.id) { i, p in
+                Button("") { sel = p.id }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
             }
-            Button(L.t("Cancel"), role: .cancel) {}
+            Button("") { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w")
         }
-        // no menu bar in an accessory app, so window shortcuts live on zero-size buttons (not .hidden(): those get no keys)
-        .background {
-            Group {
-                // ⌘1…9 in the order the list shows: this desk, then other desks
-                let desk = AppController.byDesk(app.store.profiles, connected: app.connected)
-                ForEach(Array((desk.here + desk.away).prefix(9).enumerated()), id: \.element.id) { i, p in
-                    Button("") { sel = p.id }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
-                }
-                Button("") { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w")
-            }
-            .focusable(false)
-            .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
-        }
+        .focusable(false)
+        .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
     }
 
     /// A sidebar row: the layout drawn to scale (green when it is the one selected), the name, how many
