@@ -68,15 +68,43 @@ enum DisplayManager {
         return (CGDisplayCopyAllDisplayModes(id, opts) as? [CGDisplayMode]) ?? []
     }
 
+    /// The unrotated point size used to pick a display mode for `d`. Modes are listed unrotated, so a
+    /// 90°/270° saved layout (portrait, as it sits on the desk) is swapped back to landscape. The same
+    /// swap applies when this Mac does not turn screens: otherwise apply would ask for a portrait mode
+    /// the landscape screen cannot do. 0° and 180° are unchanged. The stored profile is not modified.
+    static func modeSize(of d: DisplayConfig) -> (width: Int, height: Int) {
+        d.isSideways ? (d.height, d.width) : (d.width, d.height)
+    }
+
+    /// The point size to compare against a live display. When this Mac does not turn screens and the
+    /// saved rotation is 90° or 270°, this is the stored portrait size swapped back to landscape, so a
+    /// landscape screen still matches. When rotation is applied, the stored size is used as-is (the
+    /// live screen will have been turned). 0° and 180° are unchanged. The stored profile is not modified.
+    static func layoutSize(of d: DisplayConfig, canRotate: Bool = canRotateDisplays) -> (width: Int, height: Int) {
+        (!canRotate && d.isSideways) ? (d.height, d.width) : (d.width, d.height)
+    }
+
+    /// True when the live display's point size matches `saved`, using `layoutSize` (and accepting
+    /// pixel sizes stored either unrotated or swapped with a 90°/270° portrait bounds when rotation
+    /// is off).
+    static func sizeMatches(_ saved: DisplayConfig, live: DisplayConfig, canRotate: Bool = canRotateDisplays) -> Bool {
+        let s = layoutSize(of: saved, canRotate: canRotate)
+        guard live.width == s.width && live.height == s.height else { return false }
+        guard let pw = saved.pixelWidth else { return true }
+        if live.pixelWidth == pw { return true }
+        return !canRotate && saved.isSideways && live.pixelWidth == saved.pixelHeight
+    }
+
     /// The mode for a saved display: same size in points and refresh rate; the saved pixel size when
     /// the profile has one, else the sharpest (HiDPI) of the matches.
-    static func pickMode(_ modes: [CGDisplayMode], for d: DisplayConfig) -> CGDisplayMode? {
+    static func pickMode(_ modes: [CGDisplayMode], for d: DisplayConfig, canRotate: Bool = canRotateDisplays) -> CGDisplayMode? {
         // modes are listed unrotated; the other orientation is the fallback for a profile saved before
-        // rotation was recorded while the display was sideways
-        let (mw, mh) = d.isSideways ? (d.height, d.width) : (d.width, d.height)
+        // rotation was recorded while the display was sideways — but not when this Mac will not turn
+        // the screen, so we never settle on a portrait mode it cannot use
+        let (mw, mh) = modeSize(of: d)
         let usable = modes.filter { abs($0.refreshRate - d.refresh) < 1 && $0.isUsableForDesktopGUI() }
         var fit = usable.filter { $0.width == mw && $0.height == mh }
-        if fit.isEmpty { fit = usable.filter { $0.width == mh && $0.height == mw } }
+        if fit.isEmpty, canRotate { fit = usable.filter { $0.width == mh && $0.height == mw } }
         if let pw = d.pixelWidth, let m = fit.first(where: { $0.pixelWidth == pw && $0.pixelHeight == d.pixelHeight }) { return m }
         return fit.max { $0.pixelWidth < $1.pixelWidth }
     }

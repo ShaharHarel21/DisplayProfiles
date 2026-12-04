@@ -95,4 +95,76 @@ final class RotationTests: XCTestCase {
         XCTAssertEqual(back.displays.first { $0.key == "ext" }?.rotation, 90)
         XCTAssertEqual(back.displays.first { $0.key == "ext" }?.x, 1800)
     }
+
+    // MARK: portrait size is used as landscape when rotation is not applied
+
+    func portrait(_ key: String = "ext", rotation: Int, pixelsSwapped: Bool = true) -> DisplayConfig {
+        // width/height as rotate() stored them: the screen as it sits on the desk
+        var d = display(key, rotation: rotation, x: 1728, width: 1440, height: 2560)
+        if !pixelsSwapped {
+            d.pixelWidth = 2560
+            d.pixelHeight = 1440
+        }
+        return d
+    }
+
+    func landscape(_ key: String = "ext", rotation: Int? = 0) -> DisplayConfig {
+        display(key, rotation: rotation, x: 1728, width: 2560, height: 1440)
+    }
+
+    func testModeSizeSwapsPortraitNinetyWhenRotationIsOff() {
+        let d = portrait(rotation: 90)
+        let s = DisplayManager.modeSize(of: d)
+        XCTAssertEqual(s.width, 2560)
+        XCTAssertEqual(s.height, 1440)
+        XCTAssertEqual(d.width, 1440)    // stored profile is not rewritten
+        XCTAssertEqual(d.height, 2560)
+        XCTAssertEqual(d.rotation, 90)
+    }
+
+    func testModeSizeSwapsPortraitTwoSeventyWhenRotationIsOff() {
+        let d = portrait(rotation: 270)
+        let s = DisplayManager.modeSize(of: d)
+        XCTAssertEqual(s.width, 2560)
+        XCTAssertEqual(s.height, 1440)
+        XCTAssertEqual(d.rotation, 270)
+    }
+
+    func testLayoutSizeSwapsPortraitWhenRotationIsOffAndMatchesLandscapeLive() {
+        let saved = portrait(rotation: 90)
+        let live = landscape()
+        XCTAssertEqual(DisplayManager.layoutSize(of: saved, canRotate: false).width, 2560)
+        XCTAssertEqual(DisplayManager.layoutSize(of: saved, canRotate: false).height, 1440)
+        XCTAssertTrue(DisplayManager.sizeMatches(saved, live: live, canRotate: false))
+        // pixels stored unrotated (as captureCurrent writes them) also match
+        XCTAssertTrue(DisplayManager.sizeMatches(portrait(rotation: 90, pixelsSwapped: false), live: live, canRotate: false))
+        XCTAssertEqual(saved.width, 1440)
+        XCTAssertEqual(saved.height, 2560)
+        XCTAssertEqual(saved.rotation, 90)
+    }
+
+    func testZeroAndOneEightyKeepSizeWhenRotationIsOff() {
+        for r in [0, 180] {
+            let d = landscape(rotation: r)
+            XCTAssertEqual(DisplayManager.modeSize(of: d).width, 2560)
+            XCTAssertEqual(DisplayManager.modeSize(of: d).height, 1440)
+            XCTAssertEqual(DisplayManager.layoutSize(of: d, canRotate: false).width, 2560)
+            XCTAssertEqual(DisplayManager.layoutSize(of: d, canRotate: false).height, 1440)
+            XCTAssertTrue(DisplayManager.sizeMatches(d, live: landscape(), canRotate: false))
+        }
+    }
+
+    func testRotationOnPathKeepsPortraitLayoutAndUnrotatedMode() {
+        let saved = portrait(rotation: 90)
+        // Intel apply still picks the unrotated (landscape) mode, then turns the screen
+        XCTAssertEqual(DisplayManager.modeSize(of: saved).width, 2560)
+        XCTAssertEqual(DisplayManager.modeSize(of: saved).height, 1440)
+        // after rotation the live bounds are portrait, so auto-match uses the stored size as-is
+        XCTAssertEqual(DisplayManager.layoutSize(of: saved, canRotate: true).width, 1440)
+        XCTAssertEqual(DisplayManager.layoutSize(of: saved, canRotate: true).height, 2560)
+        XCTAssertTrue(DisplayManager.sizeMatches(saved, live: portrait(rotation: 90), canRotate: true))
+        XCTAssertFalse(DisplayManager.sizeMatches(saved, live: landscape(), canRotate: true))
+        XCTAssertEqual(saved.width, 1440)
+        XCTAssertEqual(saved.height, 2560)
+    }
 }
