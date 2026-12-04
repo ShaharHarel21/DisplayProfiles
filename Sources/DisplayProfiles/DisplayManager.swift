@@ -68,15 +68,43 @@ enum DisplayManager {
         return (CGDisplayCopyAllDisplayModes(id, opts) as? [CGDisplayMode]) ?? []
     }
 
+    /// The unrotated point size used to pick a display mode for `d`. Modes are listed unrotated, so a
+    /// 90°/270° saved layout (portrait, as it sits on the desk) is swapped back to landscape. The same
+    /// swap applies when this Mac does not turn screens: otherwise apply would ask for a portrait mode
+    /// the landscape screen cannot do. 0° and 180° are unchanged. The stored profile is not modified.
+    static func modeSize(of d: DisplayConfig) -> (width: Int, height: Int) {
+        d.isSideways ? (d.height, d.width) : (d.width, d.height)
+    }
+
+    /// The point size to compare against a live display. When this Mac does not turn screens and the
+    /// saved rotation is 90° or 270°, this is the stored portrait size swapped back to landscape, so a
+    /// landscape screen still matches. When rotation is applied, the stored size is used as-is (the
+    /// live screen will have been turned). 0° and 180° are unchanged. The stored profile is not modified.
+    static func layoutSize(of d: DisplayConfig, canRotate: Bool = canRotateDisplays) -> (width: Int, height: Int) {
+        (!canRotate && d.isSideways) ? (d.height, d.width) : (d.width, d.height)
+    }
+
+    /// True when the live display's point size matches `saved`, using `layoutSize` (and accepting
+    /// pixel sizes stored either unrotated or swapped with a 90°/270° portrait bounds when rotation
+    /// is off).
+    static func sizeMatches(_ saved: DisplayConfig, live: DisplayConfig, canRotate: Bool = canRotateDisplays) -> Bool {
+        let s = layoutSize(of: saved, canRotate: canRotate)
+        guard live.width == s.width && live.height == s.height else { return false }
+        guard let pw = saved.pixelWidth else { return true }
+        if live.pixelWidth == pw { return true }
+        return !canRotate && saved.isSideways && live.pixelWidth == saved.pixelHeight
+    }
+
     /// The mode for a saved display: same size in points and refresh rate; the saved pixel size when
     /// the profile has one, else the sharpest (HiDPI) of the matches.
-    static func pickMode(_ modes: [CGDisplayMode], for d: DisplayConfig) -> CGDisplayMode? {
+    static func pickMode(_ modes: [CGDisplayMode], for d: DisplayConfig, canRotate: Bool = canRotateDisplays) -> CGDisplayMode? {
         // modes are listed unrotated; the other orientation is the fallback for a profile saved before
-        // rotation was recorded while the display was sideways
-        let (mw, mh) = d.isSideways ? (d.height, d.width) : (d.width, d.height)
+        // rotation was recorded while the display was sideways — but not when this Mac will not turn
+        // the screen, so we never settle on a portrait mode it cannot use
+        let (mw, mh) = modeSize(of: d)
         let usable = modes.filter { abs($0.refreshRate - d.refresh) < 1 && $0.isUsableForDesktopGUI() }
         var fit = usable.filter { $0.width == mw && $0.height == mh }
-        if fit.isEmpty { fit = usable.filter { $0.width == mh && $0.height == mw } }
+        if fit.isEmpty, canRotate { fit = usable.filter { $0.width == mh && $0.height == mw } }
         if let pw = d.pixelWidth, let m = fit.first(where: { $0.pixelWidth == pw && $0.pixelHeight == d.pixelHeight }) { return m }
         return fit.max { $0.pixelWidth < $1.pixelWidth }
     }
@@ -133,6 +161,7 @@ enum DisplayManager {
     /// it within 2 seconds; else the display stays as it was.
     @discardableResult
     static func setRotation(_ id: CGDirectDisplayID, degrees: Int) -> Bool {
+        guard canRotateDisplays else { return false }
         if rotation(of: id) == degrees { return true }
         guard [0, 90, 180, 270].contains(degrees) else { return false }
         guard rotateWithMonitorPanel(id, degrees: degrees) || rotateWithFramebuffer(id, degrees: degrees) else { return false }
@@ -222,8 +251,39 @@ enum DisplayManager {
         return found
     }
 
+    /// False on Apple silicon, including when running under Rosetta. Saved rotation stays in the profile
+    /// and is not applied; the editor hides the Rotation control.
+    static var canRotateDisplays: Bool {
+        #if arch(arm64)
+        return false
+        #else
+        var translated = Int32(0)
+        var size = MemoryLayout<Int32>.size
+        if sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0) == 0, translated == 1 {
+            return false
+        }
+        return true
+        #endif
+    }
+
+    /// Rotations `apply` will try on this Mac. Empty when this Mac does not turn screens, so a saved
+    /// rotation is left as it is and `setRotation` is never called. A display with no stored rotation
+    /// (profiles from before rotation existed) is also left alone.
+    static func rotationsToApply(in profile: Profile, canRotate: Bool = canRotateDisplays) -> [(key: String, degrees: Int)] {
+        guard canRotate else { return [] }
+        return profile.displays.compactMap { d in d.rotation.map { (d.key, $0) } }
+    }
+
+    /// Whether a saved rotation is considered in place. On a Mac that does not turn screens, any saved
+    /// value is treated as a match so auto-apply and the guide lines still work; the value itself is kept.
+    static func rotationIsCompatible(saved: Int?, live: Int, canRotate: Bool = canRotateDisplays) -> Bool {
+        guard canRotate else { return true }
+        return saved == nil || saved == live
+    }
+
     /// What `apply` got done: the layout (modes, positions, mirroring) and the rotations are separate, as
-    /// macOS can refuse a rotation while it takes the rest.
+    /// macOS can refuse a rotation while it takes the rest. When this Mac does not turn screens (Apple
+    /// silicon), `rotated` is true: nothing was attempted, so there is no "couldn't be rotated" notice.
     struct ApplyResult { var configured: Bool; var rotated: Bool }
 
     @discardableResult
@@ -231,9 +291,9 @@ enum DisplayManager {
         guard let first = profile.displays.first else { return ApplyResult(configured: false, rotated: false) }
         // rotate first: the modes and positions below are those of the rotated screens
         var rotated = true
+        let wanted = Dictionary(uniqueKeysWithValues: rotationsToApply(in: profile).map { ($0.key, $0.degrees) })
         for (id, k) in keys() {
-            // a profile saved before rotation was recorded leaves the screen's orientation alone
-            if let r = profile.displays.first(where: { $0.key == k })?.rotation, !setRotation(id, degrees: r) { rotated = false }
+            if let r = wanted[k], !setRotation(id, degrees: r) { rotated = false }
         }
         var idByKey: [String: CGDirectDisplayID] = [:]
         for (id, k) in keys() { idByKey[k] = id }

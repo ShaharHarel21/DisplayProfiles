@@ -111,8 +111,8 @@ final class AppController: ObservableObject {
         return p.displays.allSatisfy { d in
             guard let c = cur.first(where: { $0.key == d.key }) else { return false }
             return c.x - m.x == d.x - pm.x && c.y - m.y == d.y - pm.y &&
-                   c.width == d.width && c.height == d.height && c.mirrorOf == d.mirrorOf && (d.rotation == nil || c.degrees == d.degrees) &&
-                   abs(c.refresh - d.refresh) < 1 && (d.pixelWidth == nil || c.pixelWidth == d.pixelWidth)
+                   DisplayManager.sizeMatches(d, live: c) && c.mirrorOf == d.mirrorOf && DisplayManager.rotationIsCompatible(saved: d.rotation, live: c.degrees) &&
+                   abs(c.refresh - d.refresh) < 1
         }
     }
 
@@ -125,8 +125,8 @@ final class AppController: ObservableObject {
         let changed = !currentMatches(p)
         let r = DisplayManager.apply(p)
         guard r.configured else { notify(L.t("Failed to apply profile"), p.name); return }
-        // the layout is in place: this profile is the one in use even if a rotation was refused, and the
-        // reconfiguration that follows must not try it again or switch back to the previous profile
+        // the layout is in place: this profile is the one in use even if a rotation was refused (or skipped
+        // on Apple silicon), and the reconfiguration that follows must not try it again or switch back
         store.lastApplied = p.name
         attempted = p.id.uuidString + "|" + DisplayManager.currentKeys().joined(separator: ",")
         if r.rotated { notify(L.t("Profile applied"), p.name) }
@@ -149,7 +149,7 @@ final class AppController: ObservableObject {
         store.lastApplied = lastApplied
         // the reconfiguration this causes must not bring the profile just reverted (or any other) back by auto-apply
         if let m = matching() { attempted = m.id.uuidString + "|" + DisplayManager.currentKeys().joined(separator: ",") }
-        // rotation can be refused (Apple silicon has no framebuffer to write): same split as apply
+        // rotation can be refused on Intel, and is skipped on Apple silicon: same split as apply
         if r.rotated { notify(L.t("Reverted to previous layout"), name) }
         else { notify(L.t("Reverted, but a screen couldn't be rotated"), name) }
     }
