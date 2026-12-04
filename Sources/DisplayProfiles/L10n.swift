@@ -85,6 +85,7 @@ enum L {
         "Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃.": "לחץ ואז הקש את המקשים. Esc מבטל. נדרש ⌘, ⌥ או ⌃.",
         "Add ⌘, ⌥ or ⌃ to the shortcut.": "הוסף ⌘, ⌥ או ⌃ לקיצור.",
         "Try ⌃⌥ or ⌃⌥⌘ plus a key.": "נסה ⌃⌥ או ⌃⌥⌘ ומקש.",
+        "This shortcut couldn't be turned on. Another app may be using it.": "לא הצלחנו להפעיל את הקיצור הזה. ייתכן שאפליקציה אחרת משתמשת בו.",
         "Already used by “%@”. Pick another shortcut.": "כבר בשימוש אצל “%@”. בחר קיצור אחר.",
         "macOS already uses this shortcut, so it may not work.": "macOS כבר משתמשת בקיצור הזה, ולכן ייתכן שלא יעבוד.",
         "%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘.": "%@ בשימוש בכל אפליקציה. נסה ⌃⌥ או ⌃⌥⌘.",

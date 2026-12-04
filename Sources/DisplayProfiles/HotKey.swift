@@ -188,12 +188,13 @@ enum SystemHotKeys {
 
 /// Registers the profiles' shortcuts system-wide with Carbon's RegisterEventHotKey: no Accessibility
 /// permission needed, and the pressed keys go to this app instead of the one in front.
-final class HotKeyCenter {
+final class HotKeyCenter: ObservableObject {
     static let shared = HotKeyCenter()
     /// Called on the main queue with the profile whose shortcut was pressed.
     var onPress: ((UUID) -> Void)?
-    /// Profiles whose shortcut could not be registered (an exclusive holder). Logged; the recorder does not warn.
-    private(set) var failed: Set<UUID> = []
+    /// Profiles whose shortcut could not be registered (an exclusive holder). Published so the editor dims
+    /// the field as soon as registration fails, not only on the next redraw.
+    @Published private(set) var failed: Set<UUID> = []
 
     private var wanted: [UUID: KeyCombo] = [:]
     private var applied: [UUID: KeyCombo]?   // what was last tried; nil when nothing is registered

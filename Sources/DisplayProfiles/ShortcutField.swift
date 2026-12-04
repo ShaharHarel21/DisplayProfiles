@@ -30,6 +30,9 @@ struct ShortcutField: NSViewRepresentable {
             b.title = Self.title(for: combo)
             b.contentTintColor = inactive ? .secondaryLabelColor : nil
             b.alphaValue = inactive ? 0.6 : 1
+            b.toolTip = inactive
+                ? L.t("This shortcut couldn't be turned on. Another app may be using it.")
+                : L.t("Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃.")
         }
     }
 

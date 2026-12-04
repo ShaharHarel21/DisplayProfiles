@@ -2,6 +2,7 @@ import SwiftUI
 
 struct EditorView: View {
     @EnvironmentObject var app: AppController
+    @ObservedObject private var hotKeys = HotKeyCenter.shared
     @State var profile: Profile
     @State private var selected: String?
     @State private var dragBox: [String: Arrangement.Box] = [:]   // where a display sits while it is dragged
@@ -87,11 +88,14 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(L.t("Shortcut"))
-                ShortcutField(combo: profile.shortcut, inactive: HotKeyCenter.shared.isInactive(profile.id),
+                ShortcutField(combo: profile.shortcut, inactive: hotKeys.isInactive(profile.id),
                               onRecord: recordShortcut) { hint in
                     shortcutNote = hint.map { ($0, false) }
                 }
                 .frame(width: 160)
+                .help(hotKeys.isInactive(profile.id)
+                      ? L.t("This shortcut couldn't be turned on. Another app may be using it.")
+                      : L.t("Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃."))
                 if profile.shortcut != nil {
                     Button { profile.shortcut = nil; shortcutNote = nil } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.borderless).help(L.t("Clear shortcut")).accessibilityLabel(L.t("Clear shortcut"))

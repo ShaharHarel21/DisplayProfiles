@@ -173,7 +173,8 @@ final class HotKeyTests: XCTestCase {
     func testEveryNewStringHasAHebrewTranslation() {
         for k in ["Shortcut", "Click to record", "Type shortcut…", "Clear shortcut",
                   "Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃.", "Add ⌘, ⌥ or ⌃ to the shortcut.",
-                  "Try ⌃⌥ or ⌃⌥⌘ plus a key.", "Already used by “%@”. Pick another shortcut.",
+                  "Try ⌃⌥ or ⌃⌥⌘ plus a key.",
+                  "This shortcut couldn't be turned on. Another app may be using it.", "Already used by “%@”. Pick another shortcut.",
                   "macOS already uses this shortcut, so it may not work.",
                   "%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘.", "Profile not applied",
                   "The displays for “%@” aren't connected.", "Turn off guide lines to switch profiles"] {
