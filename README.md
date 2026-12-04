@@ -173,6 +173,7 @@ files and their usage guide in [`brand/`](brand/GUIDELINES.md).
 
 To release a version, add its notes as `release-notes/<version>.md` (e.g. `release-notes/1.7.0.md`) and merge to
 main: GitHub Actions builds the universal `DisplayProfiles.dmg` and publishes it as the latest release `v<version>`.
+Signing and notarization, including the secrets they need, are described in [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## License
 

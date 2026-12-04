@@ -1,7 +1,8 @@
 # Builds DisplayProfiles.dmg on macOS and publishes it as a GitHub release.
-# - Pull requests: build only, to check the app compiles for Apple silicon and Intel.
+# - Pull requests: build only, to check the app compiles for Apple silicon and Intel (always ad-hoc signed).
 # - Merging a new release-notes/<version>.md into main: build and publish v<version> as the latest release.
 # - Run workflow (Actions tab): build and publish the version you type, using release-notes/<version>.md.
+# Releases are signed and notarized when the Developer ID secrets are set; otherwise they are ad-hoc signed.
 name: Release
 
 on:
@@ -50,17 +51,84 @@ jobs:
           fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
+      - name: Import signing certificate
+        id: sign
+        if: github.event_name != 'pull_request' && steps.version.outputs.version != ''
+        env:
+          P12: ${{ secrets.MACOS_CERT_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$P12" ]; then
+            echo "No signing secrets, building ad-hoc."
+            exit 0
+          fi
+          CERT="$RUNNER_TEMP/certificate.p12"
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          echo "$P12" | base64 --decode -o "$CERT"
+          PASSWORD=$(uuidgen)
+          security create-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security import "$CERT" -k "$KEYCHAIN" -P "$P12_PASSWORD" -A -t cert -f pkcs12
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$PASSWORD" "$KEYCHAIN"
+          # keep the existing user keychains in the search list
+          EXISTING=$(security list-keychains -d user | sed -E 's/^[[:space:]]*"//; s/"$//')
+          security list-keychains -d user -s "$KEYCHAIN" $EXISTING
+          ID=$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F'"' '/Developer ID Application:/{print $2; exit}')
+          if [ -z "$ID" ]; then
+            echo "No Developer ID Application identity found in the certificate."
+            exit 1
+          fi
+          echo "identity=$ID" >> "$GITHUB_OUTPUT"
+
       - name: Build the app and DMG
         if: steps.version.outputs.version != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          SIGN_IDENTITY: ${{ steps.sign.outputs.identity }}
         run: ./build_app.sh "$VERSION"
 
       - name: Check both architectures
         if: steps.version.outputs.version != ''
         run: |
-          lipo -info DisplayProfiles.app/Contents/MacOS/DisplayProfiles
-          lipo DisplayProfiles.app/Contents/MacOS/DisplayProfiles -verify_arch arm64 x86_64
+          BIN=DisplayProfiles.app/Contents/MacOS/DisplayProfiles
+          lipo -info "$BIN"
+          # -verify_arch takes one architecture at a time (a second arch is read as another input file)
+          lipo "$BIN" -verify_arch arm64
+          lipo "$BIN" -verify_arch x86_64
+
+      - name: Notarize and staple
+        if: steps.sign.outputs.identity != ''
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          KEY="$RUNNER_TEMP/asc_key.p8"
+          DMG=DisplayProfiles.dmg
+          echo "$KEY_P8" | base64 --decode -o "$KEY"
+          # notarytool --wait exits 0 even when the submission is Invalid; check the JSON status
+          OUT=$(xcrun notarytool submit "$DMG" --key "$KEY" --key-id "$KEY_ID" --issuer "$ISSUER" --wait --output-format json)
+          echo "$OUT"
+          STATUS=$(printf '%s' "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))')
+          SUB_ID=$(printf '%s' "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')
+          if [ "$STATUS" != "Accepted" ]; then
+            echo "Notarization was not accepted (status: ${STATUS:-unknown})."
+            if [ -n "$SUB_ID" ]; then
+              xcrun notarytool log "$SUB_ID" --key "$KEY" --key-id "$KEY_ID" --issuer "$ISSUER" || true
+            fi
+            exit 1
+          fi
+          xcrun stapler staple "$DMG"
+          spctl -a -vv -t open --context context:primary-signature "$DMG"
+
+      - name: Clean up signing credentials
+        if: always() && steps.sign.outputs.identity != ''
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/asc_key.p8"
 
       - name: Publish the release
         if: github.event_name != 'pull_request' && steps.version.outputs.version != ''
