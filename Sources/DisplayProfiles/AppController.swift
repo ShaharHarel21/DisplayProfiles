@@ -16,6 +16,7 @@ final class AppController: ObservableObject {
     private var attempted: String?   // "profileID|connected keys" already tried; prevents re-apply loops
     private var storeSub: AnyCancellable?
     private var screenObserver: NSObjectProtocol?
+    private var hotKeySub: AnyCancellable?
     /// Profiles windows open now. While one is, nothing is applied automatically: the guide lines and the
     /// editor move the screens, and auto-apply would answer that by switching to another profile.
     var editorsOpen = 0
@@ -39,7 +40,20 @@ final class AppController: ObservableObject {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in
             AppController.shared.displaysChanged()
         }
+        // profiles' global shortcuts follow the list: added, changed and removed ones are re-registered on every change
+        HotKeyCenter.shared.onPress = { AppController.shared.applyFromHotKey($0) }
+        hotKeySub = store.$profiles.sink { HotKeyCenter.shared.sync($0) }   // also runs once now, for the saved profiles
         autoMatch()
+    }
+
+    /// A profile's global shortcut was pressed. Same rule as the menu: only a profile for the displays connected
+    /// now applies; any other says so. It is a manual apply, so "Keep this layout?" follows (the panel never takes focus).
+    func applyFromHotKey(_ id: UUID) {
+        guard let p = store.profiles.first(where: { $0.id == id }) else { return }
+        // the guide lines hold the screens' original layout: applying now would be undone when they are turned off
+        guard !GuidePreview.isOn else { notify(L.t("Profile not applied"), L.t("Turn off the guide lines first.")); return }
+        guard canApply(p) else { notify(L.t("Profile not applied"), L.t("The displays for “%@” aren't connected.", p.name)); return }
+        apply(p, manual: true)
     }
 
     func displaysChanged() {

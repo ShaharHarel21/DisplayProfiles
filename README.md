@@ -105,13 +105,27 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
   <img src="docs/readme/guide.jpg" alt="Guide lines on: a green line runs across the screen at the height of the middle display's edge, and a green frame marks the selected screen" width="100%">
 </p>
 
+### A shortcut per profile
+
+In the profiles window, click **Shortcut**, press a key combo, and Save. From then on that combo applies the profile
+from any app, like picking it in the menu, and the menu shows it on the profile's row. Nothing is assigned by default.
+
+- A combo needs ⌘, ⌥ or ⌃ (⇧ is optional). Esc cancels recording; the ✕ button clears the shortcut.
+- If another profile has the combo, it is refused. If macOS (Spotlight, screenshots…), a common app shortcut such as ⌘C, or another
+  app already uses it, the editor warns you that it may not work.
+- It applies only when that profile's displays are the ones connected now, the same rule as the menu. Otherwise a
+  notification says the displays aren't connected.
+- **Keep this layout?** follows a shortcut apply like any manual one. The panel never takes keyboard focus, so a key you type in another
+  app can't answer it; click it first to use Return and Esc.
+- Shortcuts are registered with the system's hotkey API, so no Accessibility permission is needed.
+
 ### Keyboard shortcuts
 
 Menu bar menu, while it is open:
 
 | Keys | Action |
 | --- | --- |
-| ⌘1–⌘9 | Apply profile 1–9 |
+| ⌘1–⌘9 | Apply profile 1–9 (a profile with its own shortcut shows that instead) |
 | ⌘S | Save current layout as profile… |
 | ⌘E | Edit profiles… |
 | ⌘Q | Quit |
@@ -138,7 +152,7 @@ Profiles window:
 - Rotation (0°, 90°, 180°, 270°) goes through private macOS frameworks, as macOS has no public call for it. If a
   Mac refuses it, the profile still applies everything else and the notification says a screen couldn't be
   rotated. The guide lines don't turn screens, so they are off while a rotation in the editor isn't applied yet.
-- Not supported: a system-wide or custom shortcut per profile, brightness control.
+- Not supported: brightness control.
 
 ## Build from source
 

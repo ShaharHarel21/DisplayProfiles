@@ -78,5 +78,18 @@ enum L {
         "Profile applied, but a screen couldn't be rotated": "הפרופיל הופעל, אבל לא הצלחנו לסובב מסך",
         "No matching profile": "אין פרופיל מתאים",
         "Connected displays: %d. Save the current layout as a profile.": "מסכים מחוברים: %d. שמור את הסידור הנוכחי כפרופיל.",
+        "Shortcut": "קיצור מקשים",
+        "Click to record": "לחץ כדי להקליט",
+        "Type shortcut…": "הקש קיצור…",
+        "Clear shortcut": "נקה קיצור",
+        "Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃.": "לחץ ואז הקש את המקשים. Esc מבטל. נדרש ⌘, ⌥ או ⌃.",
+        "Add ⌘, ⌥ or ⌃ to the shortcut.": "הוסף ⌘, ⌥ או ⌃ לקיצור.",
+        "Already used by “%@”. Pick another shortcut.": "כבר בשימוש אצל “%@”. בחר קיצור אחר.",
+        "macOS already uses this shortcut, so it may not work.": "macOS כבר משתמשת בקיצור הזה, ולכן ייתכן שלא יעבוד.",
+        "Many apps use this shortcut; it would stop working in them.": "אפליקציות רבות משתמשות בקיצור הזה; הוא יפסיק לעבוד בהן.",
+        "Another app is already using this shortcut, so it may not work.": "אפליקציה אחרת כבר משתמשת בקיצור הזה, ולכן ייתכן שלא יעבוד.",
+        "Profile not applied": "הפרופיל לא הופעל",
+        "The displays for “%@” aren't connected.": "המסכים של “%@” לא מחוברים.",
+        "Turn off the guide lines first.": "כבה קודם את קווי העזר.",
     ]
 }

@@ -138,4 +138,17 @@ final class HotKeyTests: XCTestCase {
         XCTAssertNil(HotKeys.menuShortcut(at: 1, in: ps))   // B would have been ⌘2
         XCTAssertEqual(HotKeys.menuShortcut(at: 0, in: ps), .numbered(1))
     }
+
+    // MARK: strings
+
+    func testEveryNewStringHasAHebrewTranslation() {
+        for k in ["Shortcut", "Click to record", "Type shortcut…", "Clear shortcut",
+                  "Click, then press the keys. Esc cancels. It needs ⌘, ⌥ or ⌃.", "Add ⌘, ⌥ or ⌃ to the shortcut.",
+                  "Already used by “%@”. Pick another shortcut.", "macOS already uses this shortcut, so it may not work.",
+                  "Many apps use this shortcut; it would stop working in them.",
+                  "Another app is already using this shortcut, so it may not work.", "Profile not applied",
+                  "The displays for “%@” aren't connected.", "Turn off the guide lines first."] {
+            XCTAssertNotNil(L.he[k], k)
+        }
+    }
 }
