@@ -6,6 +6,7 @@ import AppKit
 /// A local event monitor sees the keys before the window's own shortcuts (⌘S, ⌘W...), so any combo can be typed.
 struct ShortcutField: NSViewRepresentable {
     var combo: KeyCombo?
+    var inactive: Bool = false   // registered shortcut was refused: still shown, just dimmed, no warning
     var onRecord: (KeyCombo) -> Void
     var onHint: (String?) -> Void
 
@@ -25,7 +26,11 @@ struct ShortcutField: NSViewRepresentable {
 
     func updateNSView(_ b: NSButton, context: Context) {
         context.coordinator.parent = self
-        if !context.coordinator.recording { b.title = Self.title(for: combo) }
+        if !context.coordinator.recording {
+            b.title = Self.title(for: combo)
+            b.contentTintColor = inactive ? .secondaryLabelColor : nil
+            b.alphaValue = inactive ? 0.6 : 1
+        }
     }
 
     static func dismantleNSView(_ b: NSButton, coordinator: Coordinator) { coordinator.stop() }

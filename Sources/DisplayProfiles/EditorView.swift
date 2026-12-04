@@ -87,7 +87,8 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(L.t("Shortcut"))
-                ShortcutField(combo: profile.shortcut, onRecord: recordShortcut) { hint in
+                ShortcutField(combo: profile.shortcut, inactive: HotKeyCenter.shared.isInactive(profile.id),
+                              onRecord: recordShortcut) { hint in
                     shortcutNote = hint.map { ($0, false) }
                 }
                 .frame(width: 160)
@@ -105,11 +106,10 @@ struct EditorView: View {
         }
     }
 
-    /// What is wrong with `c` for this profile: another profile's shortcut, or a clash with macOS, an app or another app's hotkey.
+    /// What is wrong with `c` for this profile: another profile's shortcut, a reserved ⌘ combo, or a clash with macOS.
     func shortcutIssue(_ c: KeyCombo) -> HotKeys.Issue? {
         HotKeys.issue(for: c, profileID: profile.id, in: app.store.profiles,
-                      systemTaken: { SystemHotKeys.isTaken($0) },
-                      mayClashWithOtherApp: { HotKeyCenter.shared.mayClashWithOtherApp(c, for: profile.id) })
+                      systemTaken: { SystemHotKeys.isTaken($0) })
     }
 
     func note(for issue: HotKeys.Issue?, combo c: KeyCombo? = nil) -> (text: String, isError: Bool)? {
@@ -117,7 +117,6 @@ struct EditorView: View {
         case .otherProfile(let n): return (L.t("Already used by “%@”. Pick another shortcut.", n), true)
         case .appShortcut: return (HotKeys.reservedMessage(c ?? KeyCombo(keyCode: 0, modifiers: 0)), true)
         case .macOS: return (L.t("macOS already uses this shortcut, so it may not work."), false)
-        case .mayClash: return (L.t("This shortcut may clash with another app"), false)
         case nil: return nil
         }
     }
@@ -125,7 +124,7 @@ struct EditorView: View {
     func evaluateShortcut(_ c: KeyCombo) { shortcutNote = note(for: shortcutIssue(c), combo: c) }
 
     /// A recorded combo: another profile's, or a reserved plain-⌘ shortcut, is refused (the old one stays).
-    /// A clash with macOS or a possible clash with another app only warns.
+    /// A clash with macOS only warns. A failure to register is not shown here.
     func recordShortcut(_ c: KeyCombo) {
         let issue = shortcutIssue(c)
         shortcutNote = note(for: issue, combo: c)

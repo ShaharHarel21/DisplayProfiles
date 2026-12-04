@@ -134,7 +134,6 @@ enum HotKeys {
         case otherProfile(String)   // blocks saving
         case appShortcut            // plain ⌘C, ⌘Q...: refused, every app uses them
         case macOS                  // a system shortcut (Spotlight, screenshots, ...): warning only
-        case mayClash               // RegisterEventHotKey failed: another app may hold it; warning only
         var blocks: Bool {
             switch self {
             case .otherProfile, .appShortcut: return true
@@ -144,13 +143,13 @@ enum HotKeys {
     }
 
     /// Most specific problem first. Another profile's shortcut and a reserved plain-⌘ combo are refused;
-    /// a clash with macOS or a possible clash with another app is only a warning.
+    /// a clash with macOS is only a warning. A failure to register (an exclusive holder) is handled
+    /// at registration time, not here: the recorder does not warn about other apps.
     static func issue(for c: KeyCombo, profileID: UUID?, in profiles: [Profile],
-                      systemTaken: (KeyCombo) -> Bool, mayClashWithOtherApp: () -> Bool) -> Issue? {
+                      systemTaken: (KeyCombo) -> Bool) -> Issue? {
         if let p = owner(of: c, excluding: profileID, in: profiles) { return .otherProfile(p.name) }
         if isReservedCommand(c) { return .appShortcut }
         if systemTaken(c) { return .macOS }
-        if mayClashWithOtherApp() { return .mayClash }
         return nil
     }
 
@@ -193,7 +192,7 @@ final class HotKeyCenter {
     static let shared = HotKeyCenter()
     /// Called on the main queue with the profile whose shortcut was pressed.
     var onPress: ((UUID) -> Void)?
-    /// Profiles whose shortcut could not be registered (another app holds it).
+    /// Profiles whose shortcut could not be registered (an exclusive holder). Logged; the recorder does not warn.
     private(set) var failed: Set<UUID> = []
 
     private var wanted: [UUID: KeyCombo] = [:]
@@ -219,17 +218,8 @@ final class HotKeyCenter {
         if on { unregisterAll() } else { register() }
     }
 
-    /// True when this process could not register `c`, which usually means another process holds it exclusively.
-    /// Most launchers (Raycast, Alfred) share the combo, so RegisterEventHotKey still succeeds and this stays false;
-    /// a warning based on it is only a "may clash", never a promise that we detected the other app.
-    func mayClashWithOtherApp(_ c: KeyCombo, for id: UUID) -> Bool {
-        if applied?[id] == c { return failed.contains(id) }
-        if applied?.values.contains(c) == true { return false }   // another profile of ours: reported as that
-        var ref: EventHotKeyRef?
-        let r = RegisterEventHotKey(UInt32(c.keyCode), UInt32(c.modifiers), EventHotKeyID(signature: signature, id: 0), GetApplicationEventTarget(), 0, &ref)
-        if r == noErr, let ref { UnregisterEventHotKey(ref); return false }
-        return true
-    }
+    /// True when this profile's shortcut was saved but RegisterEventHotKey refused it (an exclusive holder).
+    func isInactive(_ id: UUID) -> Bool { failed.contains(id) }
 
     private func register() {
         guard !suspended else { return }

@@ -88,7 +88,6 @@ enum L {
         "Already used by “%@”. Pick another shortcut.": "כבר בשימוש אצל “%@”. בחר קיצור אחר.",
         "macOS already uses this shortcut, so it may not work.": "macOS כבר משתמשת בקיצור הזה, ולכן ייתכן שלא יעבוד.",
         "%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘.": "%@ בשימוש בכל אפליקציה. נסה ⌃⌥ או ⌃⌥⌘.",
-        "This shortcut may clash with another app": "ייתכן שהקיצור הזה יתנגש עם אפליקציה אחרת.",
         "Profile not applied": "הפרופיל לא הופעל",
         "The displays for “%@” aren't connected.": "המסכים של “%@” לא מחוברים.",
         "Turn off guide lines to switch profiles": "כבה את קווי העזר כדי לעבור בין פרופילים.",
