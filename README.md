@@ -47,7 +47,7 @@ hand in System Settings. DisplayProfiles remembers each desk, so the screen on y
 | **Everything a layout holds** | Each display's position, resolution (HiDPI kept), refresh rate, rotation, which display is main, and mirroring. |
 | **An editor like System Settings** | Drag displays: they never overlap, always touch another, and edges line up when close. |
 | **Exact placement** | Type X and Y, use the 1 pt steppers, or nudge with the arrow keys along the shared edge. |
-| **Guide lines on the real screens** | One green line through the middle display and its neighbours, live while you edit, until it runs straight across every bezel. |
+| **Drawn at real size** | The editor shows each display at its real size. Drag them to where they sit on your desk, and macOS follows so the cursor crosses between displays without a jump. |
 | **English and Hebrew** | Follows the system language. |
 
 ## Install
@@ -65,17 +65,17 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 2. Menu bar icon → **Save current layout as profile…**, and name it after the desk.
    A profile needs two or more connected displays: with only the MacBook's own screen (or the lid closed on a
    single monitor), saving and **New profile** are greyed out with "Connect a second display to save".
-3. Next time those displays connect, the profile applies by itself. Or pick it under **Profiles** in the menu.
-   Only profiles for the displays connected now can be picked; the rest are greyed out. With the MacBook lid
-   closed the built-in display counts as disconnected, so profiles saved with the lid open are greyed out until
-   you open it.
+3. Next time those displays connect, the profile applies by itself. Or pick it in the menu: the profiles for the
+   displays connected now are listed right there, each beside a small drawing of its layout (solid for the one in
+   place). Profiles for other desks sit under **Other desks**, greyed out. With the MacBook lid closed the
+   built-in display counts as disconnected, so profiles saved with the lid open move to **Other desks** until you
+   open it.
 4. After you apply a profile yourself (from the menu, or **Apply changes** / **Save** in the profiles window), a
-   small **Keep this layout?** panel appears at the top right of the display that has the menu bar, with a
+   small **Keep this layout?** panel appears in the middle of the display that has the menu bar, with a
    15-second countdown. **Keep** (Return) leaves the new layout; **Revert** (Esc), or letting the time run out,
    puts the previous layout back, rotation included, and says so in a notification. If a display is plugged in
    or unplugged while the panel is up, it closes without reverting and says "Displays changed, keeping this
-   layout". A profile that applies by itself when displays connect never asks. Turn the panel off with **Ask to
-   keep new layouts** in the menu.
+   layout". A profile that applies by itself when displays connect never asks. **Don't show again** keeps the layout and turns the panel off.
 
 ### Edit a profile
 
@@ -85,21 +85,20 @@ Menu bar icon → **Edit profiles…** opens the profiles window. **New profile*
   <img src="docs/readme/editor.jpg" alt="The profiles window: two Dell monitors and the MacBook's built-in display drawn to scale, with the selected display's position, resolution and mirroring" width="100%">
 </p>
 
-- **Drag** a display to move it. It slides along the other displays' edges, as in System Settings.
-- **Position** shows X and Y from the main display's top-left. Type a value, use the steppers, or press the
-  arrow keys: 1 point at a time (10 with ⇧), along the edge the display shares.
-- **Guide lines** shows the layout on the real screens while you edit. A green line crosses the middle display
-  and the displays beside it, and turns down (or up) into a display below or above it, such as a MacBook under
-  a monitor. Every change moves the screens and the line at once. Where the line runs straight across a bezel,
-  those screens line up. **Save** stores the profile and applies it (when its displays are connected); turning
-  the line off or closing the window without saving puts the screens back.
+- **Drawn at real size.** Each display is drawn at its physical size, as macOS reports it (a MacBook screen is
+  smaller than a 27" monitor even at a similar resolution).
+- **Drag** a display, or press the arrow keys (1 mm, 10 with ⇧), to where it sits on your desk. Edges snap to
+  each other and to centres. macOS follows: the layout is worked out so the cursor crosses from one display to the
+  next at the same real height, without a jump. Screens of different sizes can only line up exactly at one height
+  (the middle of the display you moved); away from it the cursor drifts a little.
+- A display that doesn't report its size (or a profile for displays that aren't connected and were saved before
+  2.0) is drawn in macOS points instead: dragging moves it in macOS, as in System Settings.
+- **Position** shows X and Y in macOS, from the main display's top-left. On the real-size drawing it follows the
+  drawing; otherwise type a value, use the steppers, or press the arrow keys: 1 point at a time (10 with ⇧),
+  along the edge the display shares.
 - While the profiles window is open, nothing is applied automatically: **Apply changes** applies the profile
   (only when its displays are the ones connected).
 - Pick the **main display**, the **resolution** and **mirroring** per display.
-
-<p align="center">
-  <img src="docs/readme/guide.jpg" alt="Guide lines on: a green line runs across the screen at the height of the middle display's edge, and a green frame marks the selected screen" width="100%">
-</p>
 
 ### A shortcut per profile
 
@@ -134,7 +133,6 @@ Profiles window:
 | ⌘1–⌘9 | Select profile 1–9 |
 | ⌘S or Return | Save (and apply, when its displays are connected) |
 | ⌘↩ | Apply changes |
-| ⌘G | Guide lines on or off |
 | ⌘⌫ | Delete the profile (asks first) |
 | ⌘W | Close the window |
 | ⌘] / ⌘[ | Select the next / previous display |
@@ -150,8 +148,7 @@ Profiles window:
   a profile or reverting leaves each screen's orientation as it is. Any rotation already saved in a profile is
   kept, and editing or saving the profile does not clear it. macOS has no public call for rotation, so on
   Intel it goes through private macOS frameworks. If an Intel Mac refuses it, the profile still applies
-  everything else and the notification says a screen couldn't be rotated. The guide lines don't turn screens,
-  so on Intel they are off while a rotation in the editor isn't applied yet.
+  everything else and the notification says a screen couldn't be rotated.
 - Not supported: brightness control.
 
 ## Build from source

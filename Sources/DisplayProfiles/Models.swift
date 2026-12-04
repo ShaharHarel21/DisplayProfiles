@@ -14,6 +14,10 @@ struct DisplayConfig: Codable, Identifiable, Equatable {
     var pixelWidth: Int? = nil   // backing pixels: tells a HiDPI mode from a low-res one of the same size
     var pixelHeight: Int? = nil
     var rotation: Int? = nil     // degrees (0, 90, 180, 270); nil in profiles saved before rotation existed: left as it is
+    var mmWidth: Double? = nil   // real size in millimetres as it sits, from macOS; nil before 2.0 or when macOS doesn't know
+    var mmHeight: Double? = nil
+    var deskX: Double? = nil     // top-left on the real-size desk drawing, in millimetres; nil until the editor places it
+    var deskY: Double? = nil
     var id: String { key }
     /// width and height are the screen as it sits on the desk (after rotation); a sideways display has the mode's size swapped.
     var degrees: Int { rotation ?? 0 }

@@ -177,7 +177,12 @@ final class HotKeyTests: XCTestCase {
                   "This shortcut couldn't be turned on. Another app may be using it.", "Already used by “%@”. Pick another shortcut.",
                   "macOS already uses this shortcut, so it may not work.",
                   "%@ is used by every app. Try ⌃⌥ or ⌃⌥⌘.", "Profile not applied",
-                  "The displays for “%@” aren't connected.", "Turn off guide lines to switch profiles"] {
+                  "The displays for “%@” aren't connected.",
+                  "This desk", "Other desks", "%d displays", "Its displays are connected", "Its displays aren't connected",
+                  "Profile", "Display",
+                  "Draws a line through the middle of each display. Drag one until its line meets its neighbour's to line up their centres.",
+                  "Drawn at real size. Drag a display (or use the arrow keys) to where it sits on your desk: macOS follows, so the cursor crosses between displays without a jump.",
+                  "Arrow keys move the selected display 1 mm, Shift+arrow 10 mm, and macOS follows."] {
             XCTAssertNotNil(L.he[k], k)
         }
     }

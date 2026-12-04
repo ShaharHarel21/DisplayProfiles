@@ -5,7 +5,7 @@ import CoreGraphics
 /// The decisions behind "Keep this layout?", apart from any window so they can be tested.
 enum KeepRevert {
     static let seconds = 15
-    static let defaultsKey = "askToKeep"   // UserDefaults; on unless the user turned it off
+    static let defaultsKey = "askToKeep"   // UserDefaults; on until "Don't show again"
 
     static var enabled: Bool { (UserDefaults.standard.object(forKey: defaultsKey) as? Bool) ?? true }
 
@@ -57,14 +57,17 @@ final class KeepPrompt: ObservableObject {
         profileName = profile
         openedKeys = DisplayManager.currentKeys()
         countdown = KeepRevert.Countdown(); remaining = countdown.remaining
-        let p = KeyablePanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 128),
+        let p = KeyablePanel(contentRect: NSRect(x: 0, y: 0, width: 380, height: 120),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.isFloatingPanel = true; p.level = .statusBar   // above full-screen-less windows, below nothing the user needs
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        p.contentView = NSHostingView(rootView: KeepPromptView(model: self, profile: profile,
-                                                                keep: { [weak self] in self?.keep() },
-                                                                revert: { [weak self] in self?.revert() }))
+        let host = NSHostingView(rootView: KeepPromptView(model: self, profile: profile,
+                                                          keep: { [weak self] in self?.keep() },
+                                                          revert: { [weak self] in self?.revert() },
+                                                          never: { AppController.shared.setAskToKeep(false) }))
+        p.contentView = host
+        p.setContentSize(host.fittingSize)   // as tall as its text needs (Hebrew, long names)
         panel = p
         // after the apply: the menu-bar screen now, not a screen remembered from before the layout changed
         placeOnMenuBarScreen()
@@ -92,8 +95,7 @@ final class KeepPrompt: ObservableObject {
     private func placeOnMenuBarScreen() {
         guard let p = panel, let s = Self.menuBarScreen() else { return }
         let f = s.visibleFrame
-        // just under the menu bar, on the trailing side of that screen
-        p.setFrameOrigin(NSPoint(x: f.maxX - p.frame.width - 12, y: f.maxY - p.frame.height - 8))
+        p.setFrameOrigin(NSPoint(x: f.midX - p.frame.width / 2, y: f.midY - p.frame.height / 2))
     }
 
     private func screensChanged() {
@@ -136,23 +138,51 @@ private struct KeepPromptView: View {
     let profile: String
     let keep: () -> Void
     let revert: () -> Void
+    let never: () -> Void   // keeps this layout and stops asking
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L.t("Keep this layout?")).font(.headline)
-            Text(L.t("“%@” was applied. Reverting in %d s.", profile, model.remaining))
-                .font(.callout).foregroundStyle(.secondary).monospacedDigit()
-            ProgressView(value: Double(model.remaining), total: Double(KeepRevert.seconds))
-            HStack {
-                Button(L.t("Revert"), action: revert).keyboardShortcut(.cancelAction)
-                Spacer()
-                Button(L.t("Keep"), action: keep).keyboardShortcut(.defaultAction)
+        HStack(alignment: .top, spacing: Theme.spacing) {
+            CountdownRing(remaining: model.remaining, total: KeepRevert.seconds)
+                .frame(width: 40, height: 40)
+                .animation(reduceMotion ? nil : .linear(duration: 1), value: model.remaining)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L.t("Keep this layout?")).font(.headline)
+                Text(L.t("“%@” was applied. Reverting in %d s.", profile, model.remaining))
+                    .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button(L.t("Don't show again"), action: never)
+                    Spacer()
+                    Button(L.t("Revert"), action: revert).keyboardShortcut(.cancelAction)
+                    Button(L.t("Keep"), action: keep).keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                }
+                .padding(.top, Theme.tightSpacing)
             }
         }
         .padding(14)
-        .frame(width: 300)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.separator))
+        .frame(width: 380)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.corner + 2))
+        .overlay(RoundedRectangle(cornerRadius: Theme.corner + 2).strokeBorder(Color(nsColor: .separatorColor)))
+        .tint(Theme.accent)
         .environment(\.layoutDirection, L.direction)
+    }
+}
+
+/// The seconds left, inside a green ring that empties as they run out.
+private struct CountdownRing: View {
+    var remaining: Int
+    var total: Int
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.primary.opacity(0.12), lineWidth: 3.5)
+            Circle()
+                .trim(from: 0, to: total > 0 ? CGFloat(remaining) / CGFloat(total) : 0)
+                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(verbatim: "\(remaining)").font(.callout.bold()).monospacedDigit()
+        }
+        .accessibilityHidden(true)   // the sentence beside it reads the same seconds
     }
 }

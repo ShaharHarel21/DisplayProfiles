@@ -168,3 +168,31 @@ final class RotationTests: XCTestCase {
         XCTAssertEqual(saved.height, 2560)
     }
 }
+
+final class StandingMonitorTests: XCTestCase {
+    /// A monitor the user stood on its side in System Settings (rotation 90, portrait points), saved like that.
+    func standing() -> DisplayConfig {
+        DisplayConfig(key: "dell", name: "Dell", x: -1440, y: -560, width: 1440, height: 2560, refresh: 60, isMain: false,
+                      mirrorOf: nil, pixelWidth: 2880, pixelHeight: 5120, rotation: 90)
+    }
+
+    func testAStandingMonitorMatchesItselfWhenThisMacDoesNotTurnScreens() {
+        let d = standing()
+        XCTAssertEqual(DisplayManager.layoutSize(of: d, liveSideways: true, canRotate: false).width, 1440)
+        XCTAssertEqual(DisplayManager.layoutSize(of: d, liveSideways: true, canRotate: false).height, 2560)
+        XCTAssertTrue(DisplayManager.sizeMatches(d, live: d, canRotate: false))
+    }
+
+    func testAPortraitProfileStillMatchesALandscapeScreen() {
+        // the 1.7.1 case: saved portrait in 1.7.0, the screen now stays landscape
+        var live = standing()
+        live.width = 2560; live.height = 1440; live.pixelWidth = 5120; live.pixelHeight = 2880; live.rotation = 0
+        XCTAssertTrue(DisplayManager.sizeMatches(standing(), live: live, canRotate: false))
+    }
+
+    func testAStandingMonitorDoesNotMatchTheOtherOrientationOfTheSameSizes() {
+        var live = standing()
+        live.rotation = 0   // portrait points but not turned: some other screen shape
+        XCTAssertFalse(DisplayManager.sizeMatches(standing(), live: live, canRotate: false))
+    }
+}
