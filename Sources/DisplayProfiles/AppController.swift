@@ -10,15 +10,15 @@ final class AppController: ObservableObject {
     let store = ProfileStore()
     @Published var connected: [String] = DisplayManager.currentKeys()
     @Published var launchAtLogin = (SMAppService.mainApp.status == .enabled)
-    /// "Ask to keep new layouts": after a manual apply, offer 15 seconds to revert (default on).
+    /// After a manual apply, offer 15 seconds to revert (default on).
     @Published var askToKeep = KeepRevert.enabled
     private var debounce: DispatchWorkItem?
     private var attempted: String?   // "profileID|connected keys" already tried; prevents re-apply loops
     private var storeSub: AnyCancellable?
     private var screenObserver: NSObjectProtocol?
     private var hotKeySub: AnyCancellable?
-    /// Profiles windows open now. While one is, nothing is applied automatically: the guide lines and the
-    /// editor move the screens, and auto-apply would answer that by switching to another profile.
+    /// Profiles windows open now. While one is, nothing is applied automatically: Apply changes and Save move the
+    /// screens, and auto-apply would answer that by switching to another profile.
     var editorsOpen = 0
 
     init() {
@@ -50,8 +50,6 @@ final class AppController: ObservableObject {
     /// now applies; any other says so. It is a manual apply, so "Keep this layout?" follows (the panel never takes focus).
     func applyFromHotKey(_ id: UUID) {
         guard let p = store.profiles.first(where: { $0.id == id }) else { return }
-        // the guide lines hold the screens' original layout: applying now would be undone when they are turned off
-        guard !GuidePreview.isOn else { notify(L.t("Profile not applied"), L.t("Turn off guide lines to switch profiles")); return }
         guard canApply(p) else { notify(L.t("Profile not applied"), L.t("The displays for “%@” aren't connected.", p.name)); return }
         apply(p, manual: true)
     }
@@ -97,7 +95,7 @@ final class AppController: ObservableObject {
         print("layout round trip:", ok ? "ok" : "FAIL")
         for (id, key) in DisplayManager.keys() {
             guard let d = cur.first(where: { $0.key == key }) else { continue }
-            let found = DisplayManager.pickMode(DisplayManager.allModes(for: id), for: d) != nil
+            let found = DisplayManager.pickMode(DisplayManager.allModes(for: id), for: d, liveSideways: d.isSideways) != nil
             print("\(d.name) [\(key)] \(d.width)x\(d.height)@\(Int(d.refresh)) px \(d.pixelWidth ?? 0)x\(d.pixelHeight ?? 0)",
                   "at \(d.x),\(d.y)", d.isMain ? "main" : "", found ? "mode ok" : "MODE NOT FOUND")
             ok = ok && found
@@ -119,6 +117,11 @@ final class AppController: ObservableObject {
     /// `manual` is an apply the user asked for (menu, profiles window): it is followed by "Keep this layout?".
     /// The plug-in auto-apply (`autoMatch`) leaves it false and never asks.
     func apply(_ p: Profile, manual: Bool = false) {
+        // TEMP-DEBUG: find what applies a profile on a sidebar double-click; remove once found
+        let trace = "\(Date()) apply \(p.name) manual=\(manual)\nevent: \(String(describing: NSApp.currentEvent))\n\(Thread.callStackSymbols.joined(separator: "\n"))\n\n"
+        let log = "/private/tmp/claude-501/s/030983851894/scratchpad/apply.log"
+        if !FileManager.default.fileExists(atPath: log) { FileManager.default.createFile(atPath: log, contents: nil) }
+        if let h = FileHandle(forWritingAtPath: log) { h.seekToEndOfFile(); h.write(Data(trace.utf8)); h.closeFile() }
         guard canApply(p) else { return }
         // what to go back to: the layout and the active profile as they are right now
         let before = DisplayManager.captureCurrent(), prevApplied = store.lastApplied

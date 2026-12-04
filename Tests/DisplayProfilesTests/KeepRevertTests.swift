@@ -51,7 +51,7 @@ final class KeepRevertTests: XCTestCase {
     }
 
     func testEveryNewStringHasAHebrewTranslation() {
-        for k in ["Ask to keep new layouts", "Keep this layout?", "“%@” was applied. Reverting in %d s.", "Keep", "Revert",
+        for k in ["Don't show again", "Keep this layout?", "“%@” was applied. Reverting in %d s.", "Keep", "Revert",
                   "Reverted to previous layout", "Couldn't revert to the previous layout",
                   "Reverted, but a screen couldn't be rotated", "Displays changed, keeping this layout"] {
             XCTAssertNotNil(L.he[k], k)

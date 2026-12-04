@@ -112,6 +112,25 @@ enum Arrangement {
         return (hub, out)
     }
 
+    /// A line through the middle of each box: across it when another box sits beside it, down it when one sits above
+    /// or below. Where two boxes' lines meet at their shared edge, their centres line up. `slack`: how far apart two
+    /// edges may be and still count as touching.
+    static func middleLines(_ boxes: [Box], slack: Int = 0) -> [Segment] {
+        var out: [Segment] = []
+        for (i, b) in boxes.enumerated() {
+            let others = boxes.indices.filter { $0 != i }.map { boxes[$0] }
+            let beside = others.contains { o in
+                (abs(o.x - b.maxX) <= slack || abs(b.x - o.maxX) <= slack) && min(o.maxY, b.maxY) > max(o.y, b.y)
+            }
+            let stacked = others.contains { o in
+                (abs(o.y - b.maxY) <= slack || abs(b.y - o.maxY) <= slack) && min(o.maxX, b.maxX) > max(o.x, b.x)
+            }
+            if beside { out.append(Segment(x1: b.x, y1: b.y + b.h / 2, x2: b.maxX, y2: b.y + b.h / 2)) }
+            if stacked { out.append(Segment(x1: b.x + b.w / 2, y1: b.y, x2: b.x + b.w / 2, y2: b.maxY)) }
+        }
+        return out
+    }
+
     private static func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
 
     private static func snap(_ v: Int, to targets: [Int], _ tolerance: Int) -> Int {

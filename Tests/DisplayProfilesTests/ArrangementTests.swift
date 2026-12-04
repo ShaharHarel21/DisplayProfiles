@@ -92,4 +92,26 @@ final class ArrangementTests: XCTestCase {
         XCTAssertTrue(g.segments.contains(Segment(x1: 3560, y1: 1220, x2: 1280, y2: 1220)))  // through the shared edge
         XCTAssertTrue(g.segments.contains(Segment(x1: 1280, y1: 720, x2: 1280, y2: 1220)))   // joined to the centre
     }
+
+    func testMiddleLinesGoThroughEachDisplaysOwnMiddle() {
+        let tall = Arrangement.Box(x: 0, y: 0, w: 100, h: 300), wide = Arrangement.Box(x: 100, y: 50, w: 200, h: 100)
+        let lines = Arrangement.middleLines([tall, wide])
+        XCTAssertEqual(lines, [Arrangement.Segment(x1: 0, y1: 150, x2: 100, y2: 150),
+                               Arrangement.Segment(x1: 100, y1: 100, x2: 300, y2: 100)])
+    }
+
+    func testMiddleLinesMeetWhenCentresLineUp() {
+        let tall = Arrangement.Box(x: 0, y: 0, w: 100, h: 300), wide = Arrangement.Box(x: 100, y: 100, w: 200, h: 100)
+        let lines = Arrangement.middleLines([tall, wide])
+        XCTAssertEqual(lines[0].y1, lines[1].y1)
+    }
+
+    func testMiddleLinesGoDownForDisplaysAboveAndBelow() {
+        let top = Arrangement.Box(x: 0, y: 0, w: 200, h: 100), below = Arrangement.Box(x: 50, y: 100, w: 100, h: 80)
+        XCTAssertEqual(Arrangement.middleLines([top, below]), [Arrangement.Segment(x1: 100, y1: 0, x2: 100, y2: 100),
+                                                              Arrangement.Segment(x1: 100, y1: 100, x2: 100, y2: 180)])
+        // a gap within the slack still counts as touching; a single display gets no line
+        XCTAssertEqual(Arrangement.middleLines([top, Arrangement.Box(x: 50, y: 102, w: 100, h: 80)], slack: 2).count, 2)
+        XCTAssertTrue(Arrangement.middleLines([top]).isEmpty)
+    }
 }
