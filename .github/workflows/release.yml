@@ -16,7 +16,7 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -25,8 +25,10 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -62,11 +64,35 @@ jobs:
           lipo -info DisplayProfiles.app/Contents/MacOS/DisplayProfiles
           lipo DisplayProfiles.app/Contents/MacOS/DisplayProfiles -verify_arch arm64 x86_64
 
-      - name: Publish the release
+      - name: Hand the DMG to the publish job
         if: github.event_name != 'pull_request' && steps.version.outputs.version != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dmg
+          path: DisplayProfiles.dmg
+          if-no-files-found: error
+
+  # the only job that can write to the repository; it never runs on pull requests and builds nothing
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && needs.build.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dmg
+
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-          V: ${{ steps.version.outputs.version }}
+          V: ${{ needs.build.outputs.version }}
         run: |
           test -f "release-notes/$V.md" || { echo "release-notes/$V.md is missing"; exit 1; }
           if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$V already exists"; exit 1; fi

@@ -55,11 +55,7 @@ hand in System Settings. DisplayProfiles remembers each desk, so the screen on y
 1. Download **[DisplayProfiles.dmg](https://github.com/ShaharHarel21/DisplayProfiles/releases/latest/download/DisplayProfiles.dmg)** and open it.
 2. Drag **DisplayProfiles** onto the **Applications** folder beside it, then eject the disk image.
 3. The app is not notarized, so macOS blocks the first launch. Open **System Settings → Privacy & Security**
-   and click **Open Anyway**, or run:
-
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/DisplayProfiles.app
-   ```
+   and click **Open Anyway**.
 
 Requires macOS 13 or later, on Apple silicon or Intel.
 
