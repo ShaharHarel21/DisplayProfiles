@@ -171,6 +171,7 @@ struct EditorView: View {
             .help(L.t("Apply changes") + " \u{2066}(⌘↩)\u{2069}")
             Button(L.t("Save")) { save() }
                 .buttonStyle(.borderedProminent)
+                .tint(Theme.button)
                 .keyboardShortcut(.defaultAction)
                 .help(L.t("Saves the profile and applies it when its displays are connected.") + " \u{2066}(⌘S)\u{2069}")
         }
@@ -290,7 +291,7 @@ struct EditorView: View {
         let y: CGFloat = f.oy + CGFloat(b.y) * f.scale
         let isSelected = selected == d.key
         let shape = RoundedRectangle(cornerRadius: Theme.tileCorner)
-        // a screen: the main one wears the menu bar along its top, as in System Settings; the selected one is green
+        // a screen: the main one wears the menu bar along its top, as in System Settings; the selected one is blue
         return ZStack(alignment: .top) {
             shape.fill(isSelected ? Theme.accent.opacity(0.16) : Color(nsColor: .controlBackgroundColor))
             if d.isMain {

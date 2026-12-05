@@ -266,6 +266,7 @@ struct ManagerView: View {
                     .foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
                 Button { if let id = app.newProfile() { sel = id } } label: { Label(L.t("New profile"), systemImage: "plus") }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.button)
                     .disabled(!app.canSaveLayout)
                 if !app.canSaveLayout {
                     Text(L.t("Connect a second display to save")).foregroundStyle(.secondary)
@@ -287,7 +288,7 @@ struct ManagerView: View {
         .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
     }
 
-    /// A sidebar row: the layout drawn to scale (green when it is the one selected), the name, how many
+    /// A sidebar row: the layout drawn to scale (blue when it is the one selected), the name, how many
     /// displays it holds with its shortcut, and a checkmark on the one in place.
     func row(_ p: Profile, inPlace: Bool) -> some View {
         HStack(spacing: Theme.spacing - 2) {
