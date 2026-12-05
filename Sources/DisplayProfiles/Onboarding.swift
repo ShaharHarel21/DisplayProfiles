@@ -29,7 +29,7 @@ enum Onboarding {
     }
 }
 
-/// The three-screen mark, drawn in the brand green. Same tiles as the menu-bar icon, centred on the 256 grid.
+/// The three-screen mark, drawn in the brand blue. Same tiles as the menu-bar icon, centred on the 256 grid.
 struct BrandMark: View {
     var body: some View {
         Canvas { context, size in
@@ -202,6 +202,7 @@ struct OnboardingView: View {
             Text(title).frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
+        .tint(Theme.button)
         .controlSize(.large)
         .keyboardShortcut(.defaultAction)
         .frame(width: 240)

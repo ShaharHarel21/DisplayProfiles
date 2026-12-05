@@ -48,7 +48,7 @@ enum LayoutGlyph {
     }
 }
 
-/// The profile's layout as a thumbnail. `active`: drawn in the brand green (the selected sidebar row).
+/// The profile's layout as a thumbnail. `active`: drawn in the brand blue (the selected sidebar row).
 /// The main display carries a thin menu bar along its top edge, as in System Settings.
 struct LayoutThumbnail: View {
     var displays: [DisplayConfig]

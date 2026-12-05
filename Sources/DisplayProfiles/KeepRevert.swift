@@ -155,7 +155,7 @@ private struct KeepPromptView: View {
                     Button(L.t("Don't show again"), action: never)
                     Spacer()
                     Button(L.t("Revert"), action: revert).keyboardShortcut(.cancelAction)
-                    Button(L.t("Keep"), action: keep).keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                    Button(L.t("Keep"), action: keep).keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.button)
                 }
                 .padding(.top, Theme.tightSpacing)
             }
@@ -169,7 +169,7 @@ private struct KeepPromptView: View {
     }
 }
 
-/// The seconds left, inside a green ring that empties as they run out.
+/// The seconds left, inside a blue ring that empties as they run out.
 private struct CountdownRing: View {
     var remaining: Int
     var total: Int
