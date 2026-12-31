@@ -371,10 +371,10 @@ struct EditorView: View {
     }
 
     /// Turns display `i` to `degrees`. A quarter turn swaps its width and height around its centre, then it
-    /// moves to the nearest free spot if it now overlaps a neighbour.
+    /// moves to the nearest free spot if it now overlaps a neighbour. Does nothing while the saved rotation is unknown.
     func rotate(_ i: Int, to degrees: Int) {
         let was = profile.displays[i]
-        guard degrees != was.degrees else { return }
+        guard let old = was.rotation, degrees != old else { return }
         profile.displays[i].rotation = degrees
         if profile.displays[i].isSideways != was.isSideways {
             let d = profile.displays[i]
@@ -414,6 +414,23 @@ struct EditorView: View {
                 guard let p = placePoints(i, x: x ? v + main.x : d.x, y: x ? d.y : v + main.y) else { return }
                 profile.displays[i].x = p.x; profile.displays[i].y = p.y
             })
+    }
+
+    /// Off for a profile saved before rotation was recorded: its width and height may already be those of a
+    /// turned screen, so a turn from an assumed 0° could swap them a second time.
+    @ViewBuilder
+    func rotationPicker(_ i: Int) -> some View {
+        let unknown = profile.displays[i].rotation == nil
+        Picker(L.t("Rotation"), selection: Binding<Int?>(get: { profile.displays[i].rotation },
+                                                         set: { if let r = $0 { rotate(i, to: r) } })) {
+            if unknown { Text(verbatim: "–").tag(Int?.none) }
+            ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag(Int?.some($0)) }
+        }
+        .disabled(unknown)
+        if unknown {
+            Text(L.t("This profile was saved before rotation was recorded. Save the current layout again to set it."))
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     func detail(_ i: Int) -> some View {
@@ -460,11 +477,7 @@ struct EditorView: View {
                     Text(L.t("Display not connected – can't change resolution")).foregroundStyle(.secondary)
                 }
             }
-            if DisplayManager.canRotateDisplays {
-                Picker(L.t("Rotation"), selection: Binding(get: { profile.displays[i].degrees }, set: { rotate(i, to: $0) })) {
-                    ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) }
-                }
-            }
+            if DisplayManager.canRotateDisplays { rotationPicker(i) }
             Picker(L.t("Mirror of"), selection: Binding(get: { profile.displays[i].mirrorOf ?? "" }, set: {
                 profile.displays[i].mirrorOf = $0.isEmpty ? nil : $0
                 prepareDesk() })) {   // a display that stops mirroring needs a place on the desk
