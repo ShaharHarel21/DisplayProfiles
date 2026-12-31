@@ -164,18 +164,18 @@ enum DisplayManager {
     /// Turns a display to 0, 90, 180 or 270 degrees. macOS has no public call for this, so it tries the
     /// private MonitorPanel framework that System Settings uses (works on Apple silicon and Intel), then the
     /// older framebuffer transform (Intel only). True when the display already has that rotation or turns to
-    /// it within half a second. The wait blocks the main thread, once per display that refuses, so it is kept short.
+    /// it within 2 seconds; else the display stays as it was.
     @discardableResult
     static func setRotation(_ id: CGDirectDisplayID, degrees: Int) -> Bool {
         guard canRotateDisplays else { return false }
         if rotation(of: id) == degrees { return true }
         guard [0, 90, 180, 270].contains(degrees) else { return false }
         guard rotateWithMonitorPanel(id, degrees: degrees) || rotateWithFramebuffer(id, degrees: degrees) else { return false }
-        for _ in 0..<10 {   // the new orientation takes a moment to show up
+        for _ in 0..<20 {   // the new orientation takes a moment to show up
             if rotation(of: id) == degrees { return true }
-            Thread.sleep(forTimeInterval: 0.05)
+            Thread.sleep(forTimeInterval: 0.1)
         }
-        return rotation(of: id) == degrees
+        return false
     }
 
     private static let monitorPanelLoaded =
