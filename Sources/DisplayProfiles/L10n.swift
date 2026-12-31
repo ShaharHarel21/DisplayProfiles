@@ -49,6 +49,7 @@ enum L {
         "Resolution": "רזולוציה",
         "Mirror of": "שיקוף של",
         "Rotation": "סיבוב",
+        "This profile was saved before rotation was recorded. Save the current layout again to set it.": "הפרופיל נשמר לפני שהסיבוב נשמר בפרופילים. שמור שוב את הסידור הנוכחי כדי להגדיר אותו.",
         "None": "ללא",
         "Display not connected – can't change resolution": "המסך לא מחובר – אי אפשר לשנות רזולוציה",
         "Delete": "מחק",

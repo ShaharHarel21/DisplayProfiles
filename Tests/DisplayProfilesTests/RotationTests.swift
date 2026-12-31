@@ -81,6 +81,7 @@ final class RotationTests: XCTestCase {
         """
         let p = try JSONDecoder().decode(Profile.self, from: Data(json.utf8))
         XCTAssertNil(p.displays[0].rotation)
+        XCTAssertFalse(p.displays[0].isSideways)
     }
 
     func testEditingAndReencodingAProfileKeepsStoredRotation() throws {
