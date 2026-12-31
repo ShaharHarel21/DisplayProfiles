@@ -239,10 +239,14 @@ struct EditorView: View {
     }
 
     /// Ends any text-field edit so a half-typed X/Y lands in `profile`, then runs `action` on the next turn
-    /// (SwiftUI may write the binding just after the field resigns).
+    /// (SwiftUI may write the binding just after the field resigns). With a display selected the layout then has
+    /// the focus, so the arrow keys move it without another click.
     func commitEdits(_ action: @escaping () -> Void) {
-        NSApp.keyWindow?.makeFirstResponder(nil)
-        DispatchQueue.main.async(execute: action)
+        if !canvasFocused { NSApp.keyWindow?.makeFirstResponder(nil) }   // with the layout focused no field is being edited
+        DispatchQueue.main.async {
+            action()
+            if selected != nil { canvasFocused = true }
+        }
     }
 
     func save() { commitEdits(saveNow) }
